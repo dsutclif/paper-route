@@ -8,7 +8,7 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
-**PENDING DOUG: start session 7.** Doug wants to be asked before each new session. Session 6 asked in its chat and by push. If he hasn't answered, the 3-hourly backup `paper-route-resume` carries on. Both Paper Route tasks run on Opus 5.6.
+**Session 7 approved by Doug (2027-01-01) and chained.** Ask him again before starting session 8. Both Paper Route tasks run on Opus 5.6; `paper-route-resume` is the 3-hourly backup.
 
 **For Doug (changes to what you agreed, D14):** your "2d (l/r as well as up down) 1p" is built as first-person flight along an authored route: forward is automatic like Flappy, you steer left/right and up/down by tapping the screen sides, and every act has a real sideways choice. The acts were re-cut so every act crosses a window between inside and outside; the one exception is laundromat → stairwell → subway, a single dive underground.
 
