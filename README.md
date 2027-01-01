@@ -8,7 +8,7 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
-**PAUSED by Doug (2027-01-01, end of session 5):** Doug asked for a pause so he can switch to Opus 5.6, which will review this work and carry on. Session 5 did **not** chain a successor. Doug starts the next session himself. The 3-hourly backup `paper-route-resume` is still enabled unless Doug says otherwise.
+**PAUSED by Doug (2027-01-01, end of session 5):** Doug asked for a pause so he can switch to Opus 5.6, which will review this work and carry on. Session 5 did **not** chain a successor. Doug starts the next session himself. The 3-hourly backup `paper-route-resume` stays on (Doug), and both `paper-route-resume` and `paper-route-next` now run on Opus 5.6 (`claude-opus-5-6`).
 
 **For Doug (changes to what you agreed, D14):** your "2d (l/r as well as up down) 1p" is built as first-person flight along an authored route: forward is automatic like Flappy, you steer left/right and up/down by tapping the screen sides, and every act has a real sideways choice. The acts were re-cut so every act crosses a window between inside and outside; the one exception is laundromat → stairwell → subway, a single dive underground.
 
