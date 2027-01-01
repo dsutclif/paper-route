@@ -8,6 +8,8 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
+**Pending click for Doug (2027-01-01 ~19:25 UTC):** open Scheduled > Paper Route resume > Run now, to start session 4 at once (otherwise the 3-hourly schedule starts it).
+
 **For Doug (changes to what you agreed, D14):** your "2d (l/r as well as up down) 1p" is built as first-person flight along an authored route: forward is automatic like Flappy, you steer left/right and up/down by tapping the screen sides, and every act has a real sideways choice. The acts were re-cut so every act crosses a window between inside and outside; the one exception is laundromat → stairwell → subway, a single dive underground.
 
 **Who works here:** autonomous Claude sessions. Doug is away and answered all questions on 2027-01-01. Standing yeses: download CC0 assets (Google Fonts, Poly Haven, ambientCG, Kenney) and npm packages; the resume task; connectors were turned off account-wide (turn Gmail, M365, Drive, Sheets, Calendar, Notion, Granola, Claude Docs back on when the project ends); Farthest Outpost tasks `daytime-build` and `morning-session-tidy` were paused for this project (re-enable at the end).
@@ -20,7 +22,7 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 | 2 (side-view M1, then restart) | 2027-01-01 | 6 → 7 | ~5 % |
 | 3 (R1: research gap, new SPEC, planning council) | 2027-01-01 | 7 → 8 | ~6 % |
 
-**Chain sessions (Doug, 2027-01-01, session 3):** don't rely on the 3-hourly `paper-route-resume` schedule to start the next session. At every hand-off: commit + push START HERE, delete `.tmp/lock`, then start the successor at once (`start_session` if the session has it; otherwise `run_scheduled_task paper-route-resume`). If that is refused or needs approval, send Doug a push saying exactly what to click ("Paper Route: open Scheduled > Paper Route resume > Run now"). The schedule stays only as a fallback. If the 5-hour window is above 85 %, don't chain: the schedule picks it up after the reset.
+**Chain sessions (Doug, 2027-01-01, session 3):** don't rely on the 3-hourly `paper-route-resume` schedule to start the next session. At every hand-off: commit + push START HERE, delete `.tmp/lock`, then start the successor at once (`start_session` if the session has it; otherwise `run_scheduled_task paper-route-resume`). A session started BY the schedule is refused when it calls run_scheduled_task on its own task (seen session 3): it must push Doug the click instead. If that is refused or needs approval, send Doug a push saying exactly what to click ("Paper Route: open Scheduled > Paper Route resume > Run now"). The schedule stays only as a fallback. If the 5-hour window is above 85 %, don't chain: the schedule picks it up after the reset.
 
 **Lock:** before working, read `.tmp/lock` (ISO time). If it is newer than 100 minutes, another session is working: stop at once. Otherwise write the current time there and refresh it at every commit. Delete it when you end.
 
