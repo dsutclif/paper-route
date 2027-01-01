@@ -1,0 +1,212 @@
+[
+ {
+  "id": "core-loop",
+  "desc": "Fixed 120 Hz sim, interpolated render, no per-frame allocation",
+  "check": "tools/smoke: 5 s run, heap flat, 0 console errors",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "input",
+  "desc": "Pointer halves = flap left/right, hold = glide, keyboard, 100 ms buffer",
+  "check": "unit: tools/sim-test",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "plane-physics",
+  "desc": "Flap, glide, dive, cruise, wingover turn per tuning.ts",
+  "check": "tools/sim-test envelope numbers logged",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "collision",
+  "desc": "Small capsule hitbox vs boxes/capsules; graze = scrape",
+  "check": "tools/sim-test cases",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "plane-model",
+  "desc": "Classic dart built from fold geometry, paper shading, bank/flex anim",
+  "check": "screenshot shots/plane.png",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "camera",
+  "desc": "Look-ahead ≥1.2 s of hazards, zone zoom, crash shake",
+  "check": "bot log: min hazard lead time",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "textures",
+  "desc": "Procedural canvas textures + normal maps: brick, plaster, wallpaper, wood, book cloth, paper, concrete, tile, glass, metal",
+  "check": "screenshot shots/textures.png",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "world-shader",
+  "desc": "Stage shader: atlas, AO, key/fill ramp, normal detail, rim, light cards, fog, time-of-day",
+  "check": "screenshot per zone",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "post",
+  "desc": "Final pass grade + vignette + grain; tiered half-res bloom",
+  "check": "perf script draw calls",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act1-rooftop",
+  "desc": "Bedroom launch + dawn rooftops chunks",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act2-street",
+  "desc": "Street signs + first window transition",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act3-office",
+  "desc": "Office floor with fans/lamps",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act4-lightwell",
+  "desc": "Vertical climb with vents",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act5-library-laundry",
+  "desc": "Library + laundromat",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act6-stairs-subway",
+  "desc": "Stairwell dive + subway",
+  "check": "bot clears 100%",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "act7-ending",
+  "desc": "Night roofs + letter arrival cutscene",
+  "check": "screenshot + bot",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "window-transition",
+  "desc": "Window threshold moment: slow-mo, wipe, grade swap",
+  "check": "screenshot sequence",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "generator",
+  "desc": "Seeded chunk pick inside fixed act spine; entry/exit bands",
+  "check": "tools/bot 1000 seeds no unfair",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "bots",
+  "desc": "Planner + human-like bot, envelope reachability with jitter",
+  "check": "tools/bot report",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "hud-ui",
+  "desc": "Title, HUD stamps, death card, restart <1 s, pause",
+  "check": "playwright flow",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "letter-story",
+  "desc": "Letter lines unfold per act; ending",
+  "check": "screenshot",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "audio",
+  "desc": "Procedural WebAudio: wind, flaps, crash, zone beds, adaptive music",
+  "check": "manual listen + no errors",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "daily-mode",
+  "desc": "Daily seed, one life, share text",
+  "check": "unit",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "settings",
+  "desc": "One-button mode, sensitivity, audio, reduced motion, quality",
+  "check": "playwright",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "save",
+  "desc": "Best, checkpoints, unlocks in localStorage",
+  "check": "unit",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "perf-tiers",
+  "desc": "Tier benchmark, DPR caps, dynamic resolution, 30 fps detect",
+  "check": "perf script",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "ios-safety",
+  "desc": "Context loss recovery, audio unlock on touchend, safe areas, no zoom",
+  "check": "playwright webkit",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "pwa",
+  "desc": "Manifest, icons, add-to-home-screen",
+  "check": "lighthouse",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "deploy",
+  "desc": "GitHub Pages via Actions",
+  "check": "live URL loads",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "review-pass",
+  "desc": "Panel scores every rubric line >= 4",
+  "check": "docs/reviews/*",
+  "passes": false,
+  "evidence": ""
+ }
+]
