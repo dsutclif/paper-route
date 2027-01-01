@@ -15,3 +15,5 @@
 **D7 Title: "Paper Route"** (working title kept). game-design.md found only an obscure itch.io game with the name. The niche is crowded, so the hook is the window transitions and the cutaway city, not the word "paper".
 
 **D8 Autonomy: files as memory** (agentic-dev.md): START HERE in `README.md`, `features.json` flipped only with evidence, builder never grades its own art (fresh reviewer seats score against `docs/RUBRIC.md` with calibration shots), small green commits, tag good checkpoints.
+
+**D9 Plane readability on phones (2027-01-01, session 2).** At the ARCHITECTURE view widths (12-16 u) a 1 u dart is ~25 px wide in portrait and ~3 % of the screen in landscape (visible height 14 → width 30 u). The dart is now drawn 1.35× its hitbox scale (`VISUAL_SCALE` in planeMesh.ts; hitbox unchanged in tuning.ts), and the landscape minimum visible height is 11 u (`MIN_VIS_H` in camera.ts). Reviewers should re-check plane readability at M2.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b2a3a">
+<title>Paper Route</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2b2a3a; overflow: hidden; overscroll-behavior: none; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #card { position: fixed; inset: auto 0 12% 0; margin: auto; width: min(80vw, 340px); padding: 18px 20px; text-align: center;
+    background: #f4ecdc; color: #3a2e26; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.35); font: 600 18px/1.35 Georgia, serif;
+    transform: rotate(-1.5deg); pointer-events: none; transition: opacity .4s, transform .4s; }
+  #card small { display: block; margin-top: 6px; font: 400 14px/1.3 Georgia, serif; opacity: .75; }
+  #card.gone { opacity: 0; transform: rotate(-1.5deg) translateY(30px); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="card">Tap to fly<small>Tap right or left to flap that way · hold to glide</small></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
