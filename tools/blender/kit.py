@@ -87,17 +87,24 @@ class BookMesh:
     def __init__(self):
         self.v, self.f, self.c, self.uv = [], [], [], []
 
-    def quad(self, p, col, uvs):
+    def quad(self, p, col, uvs, n=1):
+        if n > 1:   # strips along p0->p1, so a long book is not lit by its two buried ends
+            L = lambda a, b, t: tuple(q + (r - q) * t for q, r in zip(a, b))
+            for k in range(n):
+                a, b = k / n, (k + 1) / n
+                self.quad([L(p[0], p[1], a), L(p[0], p[1], b), L(p[3], p[2], b), L(p[3], p[2], a)], col,
+                          [L(uvs[0], uvs[1], a), L(uvs[0], uvs[1], b), L(uvs[3], uvs[2], b), L(uvs[3], uvs[2], a)])
+            return
         i = len(self.v)
         self.v += p
         self.f.append((i, i + 1, i + 2, i + 3))
         self.c += [col] * 4
         self.uv += uvs
 
-    def flat(self, p, col, column, vary=False):
+    def flat(self, p, col, column, vary=False, n=1):
         u = (column + 0.5) / COLS
         uvs = [((column + 0.1) / COLS, 0.1), ((column + 0.9) / COLS, 0.1), ((column + 0.9) / COLS, 0.9), ((column + 0.1) / COLS, 0.9)] if vary else [(u, 0.5)] * 4
-        self.quad(p, col, uvs)
+        self.quad(p, col, uvs, n)
 
     def shelved(self, fx, facing, y, zb, t, h, d, col, design, rx=0.0, side0=True, side1=True):
         """Upright book, rounded spine at x = fx facing +-1, spanning y..y+t. Hidden faces are skipped."""
@@ -143,12 +150,13 @@ class BookMesh:
                 if k in skip:
                     continue
                 q = [tuple(M @ Vector(v)) for v in p]
+                n = 1 if 'x' in k else max(1, math.ceil(L / 0.6))
                 if colu == PAGES:  # stripes run along the page edges
-                    self.quad(q, c, [((PAGES + 0.05) / COLS, 0), ((PAGES + 0.05) / COLS, 1), ((PAGES + 0.95) / COLS, 1), ((PAGES + 0.95) / COLS, 0)])
+                    self.quad(q, c, [((PAGES + 0.05) / COLS, 0), ((PAGES + 0.05) / COLS, 1), ((PAGES + 0.95) / COLS, 1), ((PAGES + 0.95) / COLS, 0)], n)
                 elif colu < PLAIN and k == ('-y' if s < 0 else '+y'):  # title reads along the length
-                    self.quad(q, c, [(colu / COLS, 1), (colu / COLS, 0), ((colu + 1) / COLS, 0), ((colu + 1) / COLS, 1)])
+                    self.quad(q, c, [(colu / COLS, 1), (colu / COLS, 0), ((colu + 1) / COLS, 0), ((colu + 1) / COLS, 1)], n)
                 else:
-                    self.flat(q, c, PLAIN)
+                    self.flat(q, c, PLAIN, n=n)
         x0, x1, y0, y1 = -L / 2, L / 2, -W / 2, W / 2
         box(x0, x1, y0, y1, -T_ / 2, -T_ / 2 + cv, col, PLAIN)
         box(x0, x1, y0, y1, T_ / 2 - cv, T_ / 2, col, PLAIN)

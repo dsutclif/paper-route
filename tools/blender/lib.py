@@ -399,7 +399,7 @@ def fill_empty(px, size):
     w = (c.max(axis=2) > 1e-4).astype(np.float32)[:, :, None]
     c *= w
     lv = [(c, w)]
-    while lv[-1][0].shape[0] > 1:
+    while lv[-1][0].shape[0] % 2 == 0:
         a, b = lv[-1]
         n = a.shape[0] // 2
         a2, b2 = a.reshape(n, 2, n, 2, 3).sum(axis=(1, 3)), b.reshape(n, 2, n, 2, 1).sum(axis=(1, 3))

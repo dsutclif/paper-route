@@ -439,7 +439,7 @@ if '--layout' in sys.argv:   # colliders + rail only, in seconds, for the bot
     lib.write_space('library', colliders, rail, info)
     sys.exit(0)
 
-size, spp, k = (2048, 96, 0.5) if DRAFT else (4096, 128, 1.0)
+size, spp, k = (2048, 96, 0.5) if DRAFT else (3072, 96, 0.75)   # the KTX2 encoder stops at ~12 Mpix, so 4096 cannot ship
 path, scale, bake_s = lib.lightmap_bake(static, 'library', rail, size=size, samples=spp, near=3.0, dens_near=110 * k, dens_far=50 * k)
 lib.vertex_bake(books, scale, samples=spp)
 info.update({'lightmap': 'library_lm.png', 'lightmapScale': round(scale, 4), 'bakeSeconds': round(bake_s, 1),

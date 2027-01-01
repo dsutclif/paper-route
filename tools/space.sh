@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build, bake, compress: bash tools/space.sh <space> [--draft|--layout]   (log in .tmp/logs/<space>.txt)
-set -e
+set -eo pipefail
 mkdir -p .tmp/logs
 "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P tools/blender/build_$1.py -- $2 > .tmp/logs/$1.txt 2>&1 || true
 if grep -qE "Traceback|^Error" .tmp/logs/$1.txt; then grep -A25 -E "Traceback|^Error" .tmp/logs/$1.txt | head -40; exit 1; fi
