@@ -9,7 +9,7 @@ let cached: THREE.CanvasTexture | null = null;
 
 export function spineTexture(): THREE.CanvasTexture {
   if (cached) return cached;
-  const CW = 128, H = 512, cols = SPINES + 2;
+  const CW = 128, H = 1024, cols = SPINES + 2;
   const cv = document.createElement('canvas');
   cv.width = CW * cols; cv.height = H;
   const g = cv.getContext('2d')!;

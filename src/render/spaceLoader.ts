@@ -45,6 +45,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
   const keyFrom = new THREE.Vector3(...((data.keyDir ?? [0, -1, 0]) as [number, number, number])).normalize().negate();
   const owned = new Set<THREE.Material | THREE.Texture | THREE.BufferGeometry>();
   if (lm) owned.add(lm);
+  const waxed = new Set<THREE.Material>();
   const nodes = new Map<string, THREE.Object3D>(), detail: Space['detail'] = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
@@ -72,14 +73,17 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
     for (const t of [src.map, src.normalMap, src.roughnessMap, src.metalnessMap, src.emissiveMap]) if (t) { t.anisotropy = anisotropy; owned.add(t); }
     owned.add(src);
     if (src.emissive && src.emissive.getHex() !== 0) {
-      src.emissiveIntensity = Math.min(src.emissiveIntensity, 6); src.toneMapped = true;
+      src.emissiveIntensity = Math.min(src.emissiveIntensity, 6);
+      // a glowing globe is a shaded ball, not a white disc: dim it toward the limb
+      src.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float limb = clamp( dot( normalize( vNormal ), normalize( vViewPosition ) ), 0.0, 1.0 );\n totalEmissiveRadiance *= mix( 0.16, 0.62, limb * limb );'); };
+      src.customProgramCacheKey = () => 'limb';
       return;
     }
     if (lm && m.geometry.getAttribute('uv1')) {
       src.lightMap = lm;
       src.lightMapIntensity = scale * Math.PI;
       src.envMapIntensity = 1;
-      if (/floor|table/.test(name)) src.roughness *= 0.55; // waxed wood: long soft window reflections
+      if (src.name.startsWith('wax_') && !waxed.has(src)) { waxed.add(src); src.roughness *= 0.3; } // waxed wood: long soft window reflections
       // the bake already holds all diffuse light: keep the env for specular only, else it lifts every baked
       // surface evenly (shelves came out brighter than the vertex-lit books beside them)
       // Directional normal-map fix (tech-artist change 3): a lightmap has no direction, so normal maps went flat.

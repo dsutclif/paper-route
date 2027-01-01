@@ -59,7 +59,7 @@ export class Ui {
     this.route.replaceChildren(...checks.map((c) => { const b = el('b'); b.style.left = `${c * 100}%`; return b; }), this.dart);
     this.show(this.hud, true);
     if (first) {
-      this.hint.textContent = save.oneButton ? 'Tap anywhere to lift. Hold to glide.' : 'Tap the left side to lift left, the right side to lift right. Both thumbs lift straight up. Hold to glide.';
+      this.hint.textContent = save.oneButton ? 'Tap anywhere to lift. Hold to glide.' : 'Tap left or right to lift that way. Hold to glide.';
       this.show(this.hint, true);
       clearTimeout(this.shown); this.shown = window.setTimeout(() => this.show(this.hint, false), 6000);
     } else this.show(this.hint, false);

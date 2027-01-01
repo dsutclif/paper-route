@@ -12,6 +12,7 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { ktx2 } from 'ktx2-encoder/gltf-transform';
 import { encodeToKTX2 } from 'ktx2-encoder';
+import { mergeStatic } from './merge.mjs';
 const WEBP = process.argv.includes('--webp');
 const imageDecoder = async (buffer) => {
   const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -36,7 +37,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 const doc = await io.read(src);
 await doc.transform(
-  dedup(), prune({ keepAttributes: true }), weld(),
+  dedup(), mergeStatic(), prune({ keepAttributes: true }), weld(),
   quantize({ quantizePosition: 16, quantizeTexcoord: 16, quantizeNormal: 10, quantizeColor: 16 }),
   textureCompress({ encoder: sharp, targetFormat: WEBP ? 'webp' : 'png', resize: [TEX, TEX], quality: 82 }),
 );
