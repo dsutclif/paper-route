@@ -41,7 +41,8 @@ Play: https://dsutclif.github.io/paper-route/ · Board: https://github.com/users
 - **Settings that work:** sound, one-thumb flying (follows `line` in the space JSON, written by `node tools/bot.ts <space> --write`), calm camera, vibration, act select (shows when 2+ acts exist). Dynamic resolution steps down on long frames (`AutoRes`).
 - **Checks:** `node tools/ui-shot.mjs [size] [tier] [url]` walks title, flight, pause, crash and card. Restart measured under 10 ms after the tap. `fly.mjs`: low portrait at 6x CPU p95 17.3 ms, mid landscape at 4x p95 17.2 ms. These prove CPU only, not a phone's GPU.
 - **Over budget:** low tier 228k triangles / 163 draw calls (SPEC: 150k / 80); mid 273k / 181 (300k / 150).
-- **Deploy:** `bash tools/deploy.sh` builds and pushes `dist` to `gh-pages`. The last thing session 7 did was rebake the library (long books lit in strips, so the fallen atlas is no longer a black bar) and redeploy: check `node tools/still.mjs library 1 mid` first.
+- **Deploy:** `bash tools/deploy.sh` builds and pushes `dist` to `gh-pages`. The live site has the final library bake. Stills: `docs/reviews/s7-library-final.png`, `s7-library-atlas.png`.
+- **Bake trap:** two faces in exactly the same place bake black (this blackened the fallen atlas). Keep a 1 mm gap between touching parts.
 
 **Next step (session 8):**
 1. Council round 2 on the library: three fresh Sonnet seats (brief keeper, art director, game-feel/comfort), on stills + a fly-through sheet (`node tools/fly.mjs mid 1 844x390 1.5`), at most 250 words each, files in `docs/reviews/r2-library-r2/`. Fix only what scores under 4.
