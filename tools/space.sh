@@ -6,3 +6,4 @@ mkdir -p .tmp/logs
 if grep -qE "Traceback|^Error" .tmp/logs/$1.txt; then grep -A25 -E "Traceback|^Error" .tmp/logs/$1.txt | head -40; exit 1; fi
 grep -E "^\[lib" .tmp/logs/$1.txt | tail -6
 if [ "$2" = "--layout" ]; then cp assets/build/$1.json public/spaces/$1.json; else node tools/optimize.mjs $1 2>&1 | tail -2; fi
+node tools/bot.ts $1 --write

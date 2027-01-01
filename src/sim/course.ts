@@ -14,6 +14,7 @@ export interface ColliderData { name: string; kind: string; pos: number[]; quat:
 export interface Stamp { pos: V3; id: string }
 export interface CourseData {
   rail: number[][]; colliders: ColliderData[]; speed?: number; start?: number; checkpoints?: number[];
+  line?: number[];       // safe lateral offset per metre of rail (tools/bot.ts --write), for one-thumb mode
   stamps?: Stamp[]; lifts?: { s0: number; s1: number; x0: number; x1: number; acc: number }[];
 }
 export interface Body {
@@ -77,6 +78,13 @@ export class Course {
   }
 
   near(s: number): Body[] { return this.bins[Math.max(0, Math.min(this.bins.length - 1, Math.floor(s / BIN)))]; }
+
+  /** Free space around p over every nearby body (for the crash camera, not the sim). */
+  clearance(p: V3, t: number) {
+    let m = 9;
+    for (const l of this.bins) for (const b of l) m = Math.min(m, this.distance(b, p, t, n0));
+    return m;
+  }
 
   /** Signed distance from point p to body b at time t (negative inside); the outward normal goes into `n`. */
   distance(b: Body, p: V3, t: number, n: V3): number {

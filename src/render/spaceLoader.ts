@@ -16,7 +16,10 @@ export interface SpaceData extends CourseData {
   lightmap?: string; lightmapScale?: number; keyDir?: number[]; fog?: { color: string; density: number };
   palette?: { key: string; complement: string }; cams?: SpaceCam[];
 }
-export interface Space { data: SpaceData; root: THREE.Group; nodes: Map<string, THREE.Object3D>; dispose(): void }
+export interface Space { data: SpaceData; root: THREE.Group; nodes: Map<string, THREE.Object3D>; detail: { mesh: THREE.Mesh; box: THREE.Box3 }[]; dispose(): void }
+
+/** Pull a space's files into the HTTP cache ahead of time; nothing is parsed, so flight never hitches. */
+export function warmSpace(id: string, base = './spaces/') { for (const f of [`${id}.json`, `${id}.glb`, `${id}_lm.ktx2`]) void fetch(base + f).then((r) => r.arrayBuffer()).catch(() => {}); }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const texLoader = new THREE.TextureLoader();
@@ -42,7 +45,8 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
   const keyFrom = new THREE.Vector3(...((data.keyDir ?? [0, -1, 0]) as [number, number, number])).normalize().negate();
   const owned = new Set<THREE.Material | THREE.Texture | THREE.BufferGeometry>();
   if (lm) owned.add(lm);
-  const nodes = new Map<string, THREE.Object3D>();
+  const nodes = new Map<string, THREE.Object3D>(), detail: Space['detail'] = [];
+  gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
     if (o.name.startsWith('anim_') && !nodes.has(o.name)) nodes.set(o.name, o);
     const m = o as THREE.Mesh;
@@ -58,6 +62,8 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
       return;
     }
     if (name.includes('vl_')) {
+      m.geometry.computeBoundingBox();
+      detail.push({ mesh: m, box: m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld) });
       const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
       if (m.geometry.getAttribute('uv')) { mat.map = spineTexture(); mat.color.setScalar(scale / 0.72); } else mat.color.setScalar(scale);
       m.material = mat; owned.add(mat); owned.add(src);
@@ -98,7 +104,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
     }
   });
   return {
-    data, root: gltf.scene, nodes,
+    data, root: gltf.scene, nodes, detail,
     dispose() { for (const x of owned) (x as { dispose(): void }).dispose(); gltf.scene.removeFromParent(); },
   };
 }

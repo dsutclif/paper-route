@@ -28,7 +28,7 @@ function paperTexture(): THREE.CanvasTexture {
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke();
   }
   g.fillStyle = 'rgba(38,52,105,0.42)'; // Mina's handwriting ghosting through from the inside
-  g.font = 'italic 30px "Segoe Script", "Bradley Hand", "Snell Roundhand", cursive';
+  g.font = '34px Hand, "Bradley Hand", "Snell Roundhand", cursive';
   const lines = ['Dear Grandma,', 'it is windy here today and', 'I thought the quickest way', 'to reach you might be to', 'fold this up and let it go.', 'I hope it finds your window.', 'We planted the beans. They', 'are taller than the cat now.', 'Write back soon,', 'Mina'];
   g.save(); g.translate(w, 0); g.scale(-1, 1); // mirrored: seen through the sheet
   for (let i = 0; i < 24; i++) g.fillText(lines[i % lines.length], 34, 60 + i * 42);
@@ -80,7 +80,7 @@ void main() {
 export class Dart {
   readonly root = new THREE.Group();
   private mat: THREE.ShaderMaterial;
-  private bank = 0; private pitch = 0; private flexV = 0; private flex = 0;
+  private bank = 0; private pitch = 0; private flexV = 0; private flex = 0; private dead = 0;
   private cube: THREE.Vector3[] = Array.from({ length: 6 }, () => new THREE.Vector3(0.5, 0.45, 0.4));
 
   constructor() {
@@ -156,14 +156,17 @@ export class Dart {
   }
 
   flap() { this.flexV += 9; }
+  crumple() { this.flexV -= 30; }
 
   /** Bank (roll, rad) and pitch follow the flight; wings flex on a tap and flutter with speed. */
-  pose(bank: number, pitch: number, flutter: number, dt: number) {
+  pose(bank: number, pitch: number, flutter: number, dt: number, dead = false) {
     const k = 1 - Math.exp(-dt / 0.09);
     this.bank += (bank - this.bank) * k; this.pitch += (pitch - this.pitch) * k;
     this.flexV += (-this.flex * 260 - this.flexV * 17) * dt; this.flex += this.flexV * dt;
     this.mat.uniforms.flex.value = this.flex * 2.2;
     this.mat.uniforms.flutter.value = flutter;
-    this.root.rotation.set(0.07 + this.pitch, 0, -this.bank);
+    this.dead += ((dead ? 1 : 0) - this.dead) * (dead ? k : 1);
+    this.root.rotation.set(0.07 + this.pitch - this.dead * 0.5, this.dead * 0.3, -this.bank - this.dead * 0.9);
+    this.root.scale.set(0.82 * (1 - this.dead * 0.35), 0.82 * (1 + this.dead * 0.8), 0.82 * (1 - this.dead * 0.45));
   }
 }

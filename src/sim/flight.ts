@@ -4,7 +4,7 @@ import { T } from './tuning.ts';
 import { newFrame, type Frame, type V3 } from './rail.ts';
 import type { Course } from './course.ts';
 
-export interface Cmd { tap: 0 | 1 | 2 | 3; hold: boolean; holdSide: -1 | 0 | 1 } // tap: 1 left, 2 right, 3 straight
+export interface Cmd { tap: 0 | 1 | 2 | 3; hold: boolean; holdSide: -1 | 0 | 1; steer?: number } // tap: 1 left, 2 right, 3 straight
 export const TAP_SIDE = [0, -1, 1, 0] as const;
 export interface State {
   s: number; x: number; y: number; vx: number; vy: number; speed: number; t: number;
@@ -42,7 +42,8 @@ export function step(st: State, cmd: Cmd, c: Course, radius = T.RADIUS) {
   const sink = cmd.hold ? T.GLIDE_SINK : T.TERMINAL;
   if (st.vy < -sink) st.vy += Math.min(-sink - st.vy, 12 * dt);
   for (const l of c.data.lifts ?? []) if (st.s > l.s0 && st.s < l.s1 && st.x > l.x0 && st.x < l.x1) st.vy = Math.min(2.6, st.vy + l.acc * dt);
-  if (cmd.hold && cmd.holdSide) st.vx += (cmd.holdSide * T.SIDE_HOLD - st.vx) * Math.min(1, dt / 0.25);
+  if (cmd.steer !== undefined) st.vx += (cmd.steer - st.vx) * Math.min(1, dt / 0.12); // one-thumb mode: the line is flown for you
+  else if (cmd.hold && cmd.holdSide) st.vx += (cmd.holdSide * T.SIDE_HOLD - st.vx) * Math.min(1, dt / 0.25);
   else st.vx *= Math.exp(-dt / T.SIDE_TAU);
   st.vx = Math.max(-T.SIDE_MAX, Math.min(T.SIDE_MAX, st.vx));
   st.speed += (c.speed * (st.scraping ? 0.8 : 1) - st.speed) * Math.min(1, dt / T.SPEED_EASE * 3);
