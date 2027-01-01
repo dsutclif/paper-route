@@ -37,3 +37,5 @@
 **D17 Space length and run length (session 6).** 1,500 m of bespoke rooms does not fit the budget or a phone's memory. Each space is 60-90 m (13-18 s at its speed); a clean run is ~2-2.5 min, and in practice much longer because of retries. Replay comes from the daily seed and a second lap. SPEC's "4-5 minutes" and "40-70 s per act" are superseded.
 
 **D18 Flappy arithmetic (session 6).** Gravity 5 m/s², tap sets vy = 1.7 m/s: a 0.29 m hop lasting 0.68 s. Gaps start at 1.1 m and never go under 0.65 m (2.2x the hop, Flappy's ratio). Obstacles are at least 6.5 m apart indoors (1.45 s).
+**D19 Acts join through a postmark card, not a seamless window (session 7).** Supersedes ARCHITECTURE "current + next space resident". The letter leaves through the window, the view fades to paper, and a card shows the postmark and a line of Mina's letter while the next act loads behind it. One space in memory at a time keeps iPhone tabs alive, there is no hitch in flight, and the loading wait carries the story.
+**D20 Lightmaps ship at 3072 px (session 7).** The Basis encoder refuses images over ~12 Mpix; the denoiser makes 96 samples enough.
