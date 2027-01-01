@@ -8,6 +8,8 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
+**Pending click for Doug (2027-01-01 ~19:50 UTC):** open Scheduled > Paper Route resume > Run now, to start session 5 at once (otherwise the 3-hourly schedule starts it).
+
 **For Doug (changes to what you agreed, D14):** your "2d (l/r as well as up down) 1p" is built as first-person flight along an authored route: forward is automatic like Flappy, you steer left/right and up/down by tapping the screen sides, and every act has a real sideways choice. The acts were re-cut so every act crosses a window between inside and outside; the one exception is laundromat → stairwell → subway, a single dive underground.
 
 **Who works here:** autonomous Claude sessions. Doug is away and answered all questions on 2027-01-01. Standing yeses: download CC0 assets (Google Fonts, Poly Haven, ambientCG, Kenney) and npm packages; the resume task; connectors were turned off account-wide (turn Gmail, M365, Drive, Sheets, Calendar, Notion, Granola, Claude Docs back on when the project ends); Farthest Outpost tasks `daytime-build` and `morning-session-tidy` were paused for this project (re-enable at the end).
