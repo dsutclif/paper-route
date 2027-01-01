@@ -243,14 +243,14 @@ for i, (x, y, z, ph) in enumerate(((0.5, 30.0, 2.3, 0.0), (-0.3, 46.0, 2.2, 0.35
     anims.append(o)
     col(f'lamp{i}', (0.42, 0.42, 0.5), (x, y, z), node=f'anim_lamp{i}',
         anim={'type': 'swing', 'pivot': T3((x, y, top)), 'axis': [0, 0, 1], 'amp': 0.2, 'period': 3.4, 'phase': ph})
-    lib.point((x, y, z - 0.35), power=110, color=(1.0, 0.68, 0.38), radius=0.2)
+    lib.point((x, y, z - 0.35), power=260, color=(1.0, 0.68, 0.38), radius=0.2)
 
 
 def banker(x, y, z):
     dress(kit.lathe('bl_base', [(0.0, 0.0), (0.1, 0.0), (0.1, 0.015), (0.03, 0.03), (0.012, 0.05), (0.012, 0.36), (0.0, 0.36)], (x, y, z), 14), brass)
     dress(lib.boxes('bl_shade', [((0.13, 0.34, 0.07), (x, y, z + 0.38))], tile=0.3, bevel=0.03), banker_g)
     dress(lib.boxes('bl_bulb', [((0.09, 0.28, 0.012), (x, y, z + 0.338))], bevel=0), glow)
-    lib.spot((x, y, z + 0.33), power=46, color=(1.0, 0.72, 0.42), cone_deg=150, blend=0.9, radius=0.07)
+    lib.spot((x, y, z + 0.33), power=90, color=(1.0, 0.72, 0.42), cone_deg=150, blend=0.9, radius=0.07)
 
 
 TZ = 0.78
@@ -321,16 +321,16 @@ for y in (3.5, 12.0, 19.0, 52.5, 58.5, 64.0):   # canyon pendants
     dress(kit.lathe('pend', [(0.02, 0.2), (0.06, 0.17), (0.09, 0.1), (0.27, 0.0), (0.265, -0.01), (0.08, 0.085), (0.0, 0.1)], (0, y, 3.55), 20), brass)
     dress(lib.box('prod', (0.012, 0.012, CH - 3.7), (0, y, (CH + 3.7) / 2), bevel=0), brass)
     dress(kit.lathe('pbulb', [(0.0, -0.05), (0.045, -0.03), (0.05, 0.01), (0.03, 0.06), (0.0, 0.07)], (0, y, 3.56), 10), glow)
-    lib.spot((0, y, 3.5), power=330, color=(1.0, 0.66, 0.35), cone_deg=150, blend=0.9, radius=0.07)
-    lib.point((0, y, 4.0), power=10, color=(1.0, 0.72, 0.45), radius=0.1)
+    lib.spot((0, y, 3.5), power=900, color=(1.0, 0.66, 0.35), cone_deg=150, blend=0.9, radius=0.07)
+    lib.point((0, y, 4.0), power=40, color=(1.0, 0.72, 0.45), radius=0.1)
 
 # ------------------------------------------------ light: low sun + cool sky through every window (the complement)
-so = lib.sun(strength=16.0, color=(1.0, 0.74, 0.46), angle_deg=1.2)
+so = lib.sun(strength=11.0, color=(1.0, 0.74, 0.46), angle_deg=1.2)
 so.rotation_mode = 'QUATERNION'
 so.rotation_quaternion = Vector(SUN).to_track_quat('-Z', 'Y')
 
 
-def skyfill(loc, aim, w, h, power=260):
+def skyfill(loc, aim, w, h, power=420):
     a = bpy.data.lights.new('skyfill', 'AREA')
     a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', w, h, power, (0.62, 0.82, 1.0)
     o = bpy.data.objects.new('skyfill', a)
@@ -395,7 +395,7 @@ if '--layout' in sys.argv:   # colliders + rail only, in seconds, for the bot
     lib.write_space('library', colliders, rail, info)
     sys.exit(0)
 
-size, spp, k = (2048, 24, 0.5) if DRAFT else (4096, 128, 1.0)
+size, spp, k = (2048, 96, 0.5) if DRAFT else (4096, 128, 1.0)
 path, scale, bake_s = lib.lightmap_bake(static, 'library', rail, size=size, samples=spp, near=3.0, dens_near=110 * k, dens_far=50 * k)
 lib.vertex_bake(books, scale, samples=spp)
 info.update({'lightmap': 'library_lm.png', 'lightmapScale': round(scale, 4), 'bakeSeconds': round(bake_s, 1),

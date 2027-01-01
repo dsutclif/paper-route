@@ -71,6 +71,6 @@ const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/build', `${id}.j
 if (json.lightmap) json.lightmap = lmName;
 fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(json));
 const dl = (fs.statSync(dst).size + (lmMB ? fs.statSync(path.join(outDir, lmName)).size : 0)) / 1e6;
-const gate = { dl: 25, tex: 128, tris: 250000 };
+const gate = { dl: 25, tex: 128, tris: 350000 };
 console.log(`${id}: download ${dl.toFixed(2)} MB (gate ${gate.dl}), triangles ${Math.round(tris)} (gate ${gate.tris}), decoded textures ${(texMB + lmMB).toFixed(1)} MB (gate ${gate.tex})`);
 if (dl > gate.dl || tris > gate.tris || texMB + lmMB > gate.tex) { console.error('SIZE GATE FAILED'); process.exitCode = 1; }

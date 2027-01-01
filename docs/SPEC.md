@@ -32,10 +32,11 @@ Source of truth below `docs/BRIEF.md`. Research: `docs/research/*.md` (new for t
 ## Flight model (D11; numbers are starting values in `src/sim/tuning.ts`, tuned by play and bots)
 - The dart travels along a **route rail** (a spline through each space) at a fixed speed per space: indoor 4.5 m/s, outdoor 6.5 m/s, eased over 1.5 s between spaces (fp-games rec 1). Curves in the rail are the level's turns; the player never has to steer around a corner.
 - The player controls the **offset** (x lateral, y vertical) inside the rail's corridor (about 3 m wide x 2.4 m tall indoors, wider outdoors; real walls and props bound it).
-- **Vertical:** gravity 7 m/s²; a tap sets vy = +2.4 m/s (Flappy impulse); **holding** after a tap glides: gravity x 0.35, fall speed capped at 0.9 m/s.
+- (Numbers superseded by D18 and `tuning.ts`.)
+- **Vertical:** gravity 5 m/s²; a tap sets vy = +1.7 m/s (Flappy impulse); **holding** after a tap glides: gravity x 0.35, fall speed capped at 0.9 m/s.
 - **Lateral:** a tap on the left side adds vx −1.0 m/s, right +1.0 m/s, damped with a 0.3 s time constant: **one side tap moves the dart about 0.3 m sideways**; holding a side keeps drifting that way at up to 0.9 m/s. Both thumbs (within 80 ms) lift straight. Portrait uses three zones 40 / 20 / 40 % (centre = straight). (Level designer: the earlier 0.56 m per tap overshot the gaps.)
 - **Dive:** not tapping is the dive; on sloped rail sections gravity acts along world down, so downhill rails speed the fall (stairwell).
-- Gaps are 0.40-0.55 m at the tightest (3.3-4.5x the hitbox), 1 m+ in intros.
+- Gaps are never under 0.65 m, 1.1 m+ in intros (D18).
 - Input buffer 100 ms. Keyboard: A/D or arrows = side taps, Space/W = straight tap, hold = glide.
 - **Optional tilt** steering and a **one-button mode** (tap anywhere = straight lift; lateral auto-follows the rail's safe line), both offered on first run and built in R3, not later.
 - A tuning panel (`?tune`) exposes every number for feel passes.
@@ -49,7 +50,7 @@ Source of truth below `docs/BRIEF.md`. Research: `docs/research/*.md` (new for t
 - **Landscape first** (two thumbs), portrait supported. No full-screen flashes, < 3 flashes/s. Haptic tick on tap (Android), crunch on crash; an audio cue for every timed hazard.
 - **Depth cues for thin obstacles:** a soft dart shadow on the surface below/ahead, a rim on every collider edge, and nothing thinner than 2 px at 5 m on a 720-px-tall screen.
 
-## The journey (one run about 4-5 minutes; checkpoint at every window)
+## The journey (a clean run is about 2-2.5 minutes, 60-90 m per space, D17; checkpoint at every window)
 | Act | Space | In/Out | Time | New idea taught |
 |---|---|---|---|---|
 | 1 | Mina's bedroom desk → out her window over the dawn rooftops | in → out | Dawn | Lift, glide, aerials and washing lines |

@@ -12,7 +12,7 @@ varying vec2 vUv; varying float vDepth;
 void main() {
   float across = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
   float bars = 0.72 + 0.28 * smoothstep(0.02, 0.1, abs(fract(vUv.x * 4.0) - 0.5)); // glazing bars shadow the beam
-  float along = pow(1.0 - vUv.y, 1.4);
+  float along = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.4);
   float drift = 0.85 + 0.15 * sin(vUv.x * 9.0 + time * 0.25) * sin(vUv.y * 11.0 - time * 0.2);
   float near = smoothstep(0.4, 3.0, vDepth);
   gl_FragColor = vec4(col * strength * across * bars * along * drift * near, 1.0);

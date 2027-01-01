@@ -69,7 +69,7 @@ void main() {
   // the key only shapes the folds: one wing catches it, the other turns away
   float k = dot(n, keyFrom);
   light *= mix(0.62, 1.3, smoothstep(-0.25, 0.75, k));
-  light += keyCol * dot(light, vec3(0.333)) * pow(1.0 - abs(dot(n, vV)), 3.0) * 0.5;
+  light += keyCol * dot(light, vec3(0.333)) * pow(clamp(1.0 - abs(dot(n, vV)), 0.0, 1.0), 3.0) * 0.5;
   float rim = 1.0 - smoothstep(0.0, 0.02, vEdge.x);        // cut paper edge catches light
   float crease = 1.0 - smoothstep(0.0, 0.022, vEdge.y);    // pressed fold line
   vec3 c = paper * light * gain * (1.0 - crease * 0.28) * (1.0 + rim * 0.5);
