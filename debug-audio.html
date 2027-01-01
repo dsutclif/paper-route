@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Paper Route audio debug</title>
+<style>
+  body { font: 15px system-ui, sans-serif; background: #f4ecdd; color: #3a2f25; margin: 16px; max-width: 720px; }
+  h1 { font-size: 18px; } fieldset { border: 1px solid #c9b99c; margin: 10px 0; border-radius: 8px; }
+  button, select { font: inherit; padding: 8px 12px; margin: 3px; border-radius: 6px; border: 1px solid #a8926b; background: #fffaf0; }
+  button:active { background: #e8d9b8; } label { margin-right: 12px; } #log { font: 12px monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Paper Route audio debug</h1>
+<fieldset><legend>Engine</legend>
+  <button id="unlock">Unlock audio</button>
+  <label>Zone <select id="zone"></select></label>
+  <label><input type="checkbox" id="mute" /> mute</label>
+  <button id="suspend">suspend</button><button id="resume">resume</button>
+</fieldset>
+<fieldset><legend>Frame (drives update())</legend>
+  <label>speed <input type="range" id="speed" min="0" max="25" value="10" /></label>
+  <label>vy <input type="range" id="vy" min="-12" max="12" value="0" /></label><br />
+  <label>indoor <input type="range" id="indoor" min="0" max="100" value="0" /></label>
+  <label>danger <input type="range" id="danger" min="0" max="100" value="0" /></label>
+  <label><input type="checkbox" id="held" /> held</label><br />
+  <label>music <input type="range" id="mvol" min="0" max="100" value="60" /></label>
+  <label>sfx <input type="range" id="svol" min="0" max="100" value="90" /></label>
+</fieldset>
+<fieldset><legend>Events</legend><div id="btns"></div></fieldset>
+<div id="log"></div>
+<script type="module">
+  import { GameAudio } from './src/audio/audio.ts';
+  import { renderScenario, analyse, toWavBase64 } from './src/audio/offline.ts';
+  const zones = ['bedroom','rooftop','street','office','lightwell','library','laundromat','stairwell','subway','nightroof'];
+  const $ = (id) => document.getElementById(id);
+  const a = new GameAudio();
+  const log = (s) => { $('log').textContent = s + '\n' + $('log').textContent.slice(0, 1500); };
+  for (const z of zones) { const o = document.createElement('option'); o.value = o.textContent = z; $('zone').appendChild(o); }
+  const unlock = () => { a.unlock(); log('unlocked'); };
+  $('unlock').addEventListener('click', unlock); $('unlock').addEventListener('touchend', unlock);
+  $('zone').addEventListener('change', () => { unlock(); a.setZone($('zone').value); log('zone ' + $('zone').value); });
+  $('mute').addEventListener('change', () => a.setMuted($('mute').checked));
+  $('suspend').addEventListener('click', () => a.suspend()); $('resume').addEventListener('click', () => a.resume());
+  const vol = () => a.setVolume($('mvol').value / 100, $('svol').value / 100);
+  $('mvol').addEventListener('input', vol); $('svol').addEventListener('input', vol);
+  const btns = [
+    ['flap L', () => a.flap(-1)], ['flap R', () => a.flap(1)], ['turn', () => a.turn()],
+    ['scrape on', () => a.scrape(true)], ['scrape off', () => a.scrape(false)],
+    ['nearMiss', () => a.nearMiss()], ['crash', () => a.crash()], ['respawn', () => a.respawn()],
+    ['windowPass', () => a.windowPass()], ['checkpoint', () => a.checkpoint()], ['letterLine', () => a.letterLine()],
+    ['uiTap', () => a.uiTap()], ['uiBack', () => a.uiBack()], ['ending', () => a.ending()],
+  ];
+  for (const [n, fn] of btns) { const b = document.createElement('button'); b.textContent = n; const h = () => { unlock(); fn(); }; b.addEventListener('click', h); $('btns').appendChild(b); }
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    a.update({ speed: +$('speed').value, vy: +$('vy').value, held: $('held').checked, indoor: $('indoor').value / 100, danger: $('danger').value / 100, dt });
+    requestAnimationFrame(loop);
+  })(last);
+  window.__audio = { renderScenario, analyse, toWavBase64, zones, ready: true };
+</script>
+</body>
+</html>
