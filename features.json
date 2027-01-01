@@ -27,16 +27,16 @@
    "milestone": "R2",
    "desc": "tools/optimize.mjs: gltf-transform dedup/prune/weld/meshopt/resize/WebP into public/spaces",
    "check": "sizes logged per space; loads in three without errors",
-   "passes": false,
-   "evidence": ""
+   "passes": true,
+   "evidence": "session 5: node tools/optimize.mjs library -> download 7.28 MB, 142015 tris, decoded 21.0 MB; tools/still.mjs library 0 low -> no errors"
   },
   {
    "id": "ktx2",
    "milestone": "R2",
    "desc": "KTX2 via npm ktx2-encoder (ETC1S colour, UASTC normal/lightmap); WebP fallback",
    "check": "decoded texture MB per space logged vs SPEC gate",
-   "passes": false,
-   "evidence": ""
+   "passes": true,
+   "evidence": "session 5: ETC1S colour + UASTC normals/lightmap via ktx2-encoder; library decoded textures 84 -> 21 MB vs 128 MB gate (optimize.mjs log)"
   },
   {
    "id": "space-loader",
@@ -59,8 +59,8 @@
    "milestone": "R2",
    "desc": "FogExp2 per space, light-shaft cards, dust motes, window glow",
    "check": "still shows shafts and motes in library",
-   "passes": false,
-   "evidence": ""
+   "passes": true,
+   "evidence": "session 5: FogExp2 + sloped window-beam cards + motes; shots/still-library-3-mid.png (regenerate: node tools/still.mjs library 3 mid)"
   },
   {
    "id": "plane-model",

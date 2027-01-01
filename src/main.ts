@@ -1,5 +1,5 @@
 // App entry (first-person restart). R2: look-test still mode.
-// URL: ?still=<space>&cam=<n>&q=low|mid|high  -> loads one baked space, puts the camera at a named viewpoint
+// URL: ?still=<space>&cam=<n>&q=low|mid|high[&dart=0]  -> loads one baked space, puts the camera at a named viewpoint
 // from the space JSON, renders through the shipped post stack. window.__ready is set when the frame is stable.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -7,6 +7,7 @@ import { makeRenderer, pickTier, fovFor } from './render/renderer.ts';
 import { loadSpace, initTextureSupport } from './render/spaceLoader.ts';
 import { makePost } from './render/post.ts';
 import { makeAtmosphere } from './render/atmosphere.ts';
+import { Dart } from './render/dart.ts';
 
 const q = new URLSearchParams(location.search);
 const tier = pickTier();
@@ -44,6 +45,12 @@ async function main() {
   const cam = cams[Number(q.get('cam') ?? 0)] ?? { pos: [0, 1.3, 0], look: [0, 1.3, -10] };
   camera.position.fromArray(cam.pos);
   camera.lookAt(new THREE.Vector3().fromArray(cam.look));
+  if (q.get('dart') !== '0') {
+    const dart = new Dart();
+    dart.attachTo(camera);
+    scene.add(camera);
+    dart.setTint(space.data.palette?.key ?? '#ffd0a0', space.data.fog?.color ?? '#333333', 0.72);
+  }
   await renderer.compileAsync(scene, camera);
   let frames = 0;
   const t0 = performance.now();
