@@ -62,6 +62,7 @@ col('ceiling', (W, L, 0.1), (0, L / 2, H + 0.05))
 
 # ---- shelf canyons: inner pair at x = +-1.55 facing the rail, outer pair at x = +-4.2 ----
 SH_H, SH_D, BOARDS = 2.7, 0.34, 6
+SPINES = 6  # spine designs in the runtime atlas (src/render/bookSpines.ts), + 1 plain column
 shelf_items, book_items = [], []
 
 
@@ -99,13 +100,15 @@ def shelf_run(x_face, facing, y0, y1, fill=True):
             c = rng.choice(BOOKS)
             c = tuple(min(1, v * rng.uniform(0.8, 1.2)) for v in c)
             lean = rng.random() < 0.08
-            rz = 0.0
+            rx = 0.0
             zc = zb + h / 2
-            if lean:  # leaning books drawn as a slight rotation about the shelf line; keep simple: shorter + set back
-                h *= 0.85
+            if lean:  # tilt sideways into the gap it leaves (pivot at the base)
+                rx = rng.choice((-1, 1)) * rng.uniform(0.12, 0.3)
+                h *= 0.9
                 zc = zb + h / 2
+                y += h * abs(math.sin(rx)) * 0.6
             fx = x_face - facing * (d / 2 + rng.uniform(0.0, 0.03))
-            book_items.append(((d, t, h), (fx, y + t / 2, zc), rz, c))
+            book_items.append(((d, t, h), (fx, y + t / 2, zc), 0.0, c, rx, rng.randrange(SPINES)))
             y += t + (0.002 if rng.random() < 0.8 else rng.uniform(0.01, 0.05))
 
 
@@ -135,8 +138,8 @@ col('stack', (1.4, 0.34, zz), (0.75, 12.0, zz / 2))
 for k in range(5):
     obst.append(((0.9, 0.05, 0.28), (-1.1, 16.2 + k * 0.07, 1.62), 0.0, rng.choice(BOOKS)))
 col('ledge', (0.9, 0.35, 0.28), (-1.1, 16.34, 1.62))
-book_items += obst
-books = lib.boxes('vl_books', book_items, tile=0.3, bevel=0, color_attr='albedo')
+book_items += [o + (0.0, rng.randrange(SPINES)) for o in obst]
+books = lib.boxes('vl_books', book_items, tile=0.3, bevel=0, color_attr='albedo', spine_cols=SPINES + 1)
 lib.assign(books, lib.albedo_material('books', 0.65))
 
 # library ladder leaning on the left canyon at y=19.5 (rails + rungs), forces the line right
@@ -150,21 +153,36 @@ col('ladder', (0.55, 0.1, 2.9), (-1.125, 19.5, 1.35))
 # ---- lights: pendant amber lamps over the canyon + the low window sun ----
 brass = lib.flat_material('brass', (0.55, 0.38, 0.14), rough=0.35, metal=1.0)
 bulb = lib.flat_material('bulb', (1, 0.8, 0.5), emit=(1.0, 0.62, 0.28), emit_strength=25)
-shades = []
+shades, rods = [], []
 for y in (3.5, 9.5, 15.0, 21.0):
-    shades.append(((0.34, 0.34, 0.16), (0, y, 3.35)))
-    lib.point((0, y, 3.75), power=40, color=(1.0, 0.7, 0.45), radius=0.1)  # spill up onto the ceiling
-    shades.append(((0.012, 0.012, H - 3.4), (0, y, 3.4 + (H - 3.4) / 2)))
-    lib.point((0, y, 3.18), power=260, color=(1.0, 0.62, 0.3), radius=0.06)
+    shades.append((0.26, 0.05, 0.2, (0, y, 3.33)))
+    lib.point((0, y, 3.75), power=12, color=(1.0, 0.7, 0.45), radius=0.1)  # spill up onto the ceiling
+    rods.append(((0.012, 0.012, H - 3.42), (0, y, 3.42 + (H - 3.42) / 2)))
+    lib.spot((0, y, 3.2), power=520, color=(1.0, 0.6, 0.28), cone_deg=140, blend=0.85, radius=0.06)
     for sx in (-3.3, 3.3):  # aisle lamps, dimmer
-        lib.point((sx, y + 2, 3.0), power=90, color=(1.0, 0.6, 0.3), radius=0.05)
-shade = lib.boxes('shades', shades, tile=0.5, bevel=0.01)
+        lib.point((sx, y + 2, 3.0), power=60, color=(1.0, 0.6, 0.3), radius=0.05)
+shade = lib.cones('shades', shades)
 lib.assign(shade, brass)
-bulbs = lib.boxes('bulbs', [((0.12, 0.12, 0.05), (0, y, 3.25)) for y in (3.5, 9.5, 15.0, 21.0)], bevel=0)
+rod = lib.boxes('rods', rods, tile=0.5, bevel=0)
+lib.assign(rod, brass)
+bulbs = lib.boxes('bulbs', [((0.11, 0.11, 0.07), (0, y, 3.27)) for y in (3.5, 9.5, 15.0, 21.0)], bevel=0)
 lib.assign(bulbs, bulb)
-static += [shade]
-lib.sun((66, 0, 188), strength=5.5, color=(1.0, 0.78, 0.52), angle_deg=1.5)
-lib.world_hdri(os.path.join(lib.RAW, 'hdri', 'kiara_1_dawn', 'kiara_1_dawn_2k.hdr'), strength=1.6)
+static += [shade, rod]
+# wainscot on the end walls: dado rail, raised panels, skirting (oak), breaks the flat plaster
+wain = []
+for yw, sgn in ((0.0, 1), (L, -1)):
+    for x0, x1 in ((-W / 2, -0.92), (0.92, W / 2)) if yw == L else ((-W / 2, W / 2),):
+        wain.append(((x1 - x0, 0.03, 1.05), ((x0 + x1) / 2, yw + sgn * 0.015, 0.525)))
+        wain.append(((x1 - x0, 0.06, 0.05), ((x0 + x1) / 2, yw + sgn * 0.03, 1.07)))
+        x = x0 + 0.08
+        while x + 0.7 < x1:
+            wain.append(((0.62, 0.025, 0.7), (x + 0.31, yw + sgn * 0.04, 0.55)))
+            x += 0.72
+panel = lib.boxes('wainscot', wain, tile=1.0, bevel=0.008)
+lib.assign(panel, oak)
+static.append(panel)
+lib.sun((66, 0, 188), strength=9.0, color=(1.0, 0.78, 0.52), angle_deg=1.5)
+lib.world_hdri(os.path.join(lib.RAW, 'hdri', 'kiara_1_dawn', 'kiara_1_dawn_2k.hdr'), strength=0.5)
 # sky card beyond the window (unlit glow, not baked)
 sky = lib.boxes('sky', [((6, 0.05, 5), (0, L + 3.0, 2.2))], bevel=0)
 lib.assign(sky, lib.flat_material('skycard', (1, 0.8, 0.6), emit=(1.0, 0.78, 0.55), emit_strength=3))

@@ -11,16 +11,16 @@
    "milestone": "R2",
    "desc": "tools/fetch-assets.mjs pulls CC0 textures/HDRIs/models from Poly Haven + ambientCG APIs into assets/raw with manifest.json (ids, URLs, licence)",
    "check": "run it; manifest lists every file; CREDITS.md generated",
-   "passes": false,
-   "evidence": ""
+   "passes": true,
+   "evidence": "session 3 fetch into assets/raw (139 MB), CREDITS.md generated and committed session 4"
   },
   {
    "id": "blender-bake",
    "milestone": "R2",
    "desc": "tools/blender/build_<space>.py builds a space headless: shell + hero props, bevels, UV2, Cycles lightmap + AO bake, GLB + collider JSON export",
    "check": "blender -b -P run log; bake PNG + GLB exist; bake time logged",
-   "passes": false,
-   "evidence": ""
+   "passes": true,
+   "evidence": "session 4: tools/blender/build_library.py --draft: 9 lightmapped objects 1024px/24spp bake 7.4 s CPU (no GPU device found), books vertex-baked 1.9 s, whole build ~78 s; assets/build/library.{glb,json,_lm.png}; smoke_bake.py 2.2 s"
   },
   {
    "id": "optimize",

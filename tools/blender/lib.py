@@ -47,20 +47,37 @@ def box(name, size, loc, rot_z=0.0, tile=1.0, bevel=0.01, inward=False, coll=Non
     return ob
 
 
-def boxes(name, items, tile=1.0, bevel=0.01, coll=None, color_attr=None):
-    """One mesh from many boxes: items = [(size, loc, rot_z, rgb_or_None)]. Optional per-box albedo attribute."""
+def boxes(name, items, tile=1.0, bevel=0.01, coll=None, color_attr=None, spine_cols=0):
+    """One mesh from many boxes: items = [(size, loc, rot_z, rgb_or_None, rot_x, design)].
+    Optional per-box albedo attribute. spine_cols > 0: books mode, the +-X faces get UVs into column `design`
+    of a spine atlas with spine_cols columns (last column = plain cloth for all other faces)."""
+    from mathutils import Matrix
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     ca = bm.loops.layers.float_color.new(color_attr) if color_attr else None
+    uvl = bm.loops.layers.uv.new('UVMap') if spine_cols else None
     for it in items:
         size, loc = it[0], it[1]
         rz = it[2] if len(it) > 2 else 0.0
         rgb = it[3] if len(it) > 3 else None
+        rx = it[4] if len(it) > 4 else 0.0
+        design = it[5] if len(it) > 5 else 0
         r = bmesh.ops.create_cube(bm, size=1.0)
         vs = r['verts']
         bmesh.ops.scale(bm, vec=Vector(size), verts=vs)
+        if uvl:
+            fs = {f for v in vs for f in v.link_faces}
+            for f in fs:
+                n = f.normal
+                for l in f.loops:
+                    co = l.vert.co
+                    if abs(n.x) > 0.9:
+                        l[uvl].uv = ((design + co.y / size[1] + 0.5) / spine_cols, co.z / size[2] + 0.5)
+                    else:
+                        l[uvl].uv = ((spine_cols - 0.5) / spine_cols, 0.5)
+        if rx:
+            bmesh.ops.rotate(bm, verts=vs, cent=Vector((0, 0, -size[2] / 2)), matrix=Matrix.Rotation(rx, 3, 'X'))
         if rz:
-            from mathutils import Matrix
             bmesh.ops.rotate(bm, verts=vs, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(rz, 3, 'Z'))
         bmesh.ops.translate(bm, vec=Vector(loc), verts=vs)
         if ca and rgb:
@@ -72,9 +89,26 @@ def boxes(name, items, tile=1.0, bevel=0.01, coll=None, color_attr=None):
     bm.free()
     ob = bpy.data.objects.new(name, me)
     (coll or bpy.context.scene.collection).objects.link(ob)
-    box_uv(ob, tile)
+    if not spine_cols:
+        box_uv(ob, tile)
     if bevel:
         add_bevel(ob, bevel)
+    return ob
+
+
+def cones(name, items, segments=20):
+    """One mesh of open cones (lamp shades): items = [(r_bottom, r_top, depth, loc)]. Box-projected UVs."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    for rb, rt, d, loc in items:
+        r = bmesh.ops.create_cone(bm, cap_ends=False, segments=segments, radius1=rb, radius2=rt, depth=d)
+        bmesh.ops.translate(bm, vec=Vector(loc), verts=r['verts'])
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    box_uv(ob, 0.5)
     return ob
 
 
@@ -272,6 +306,21 @@ def point(loc, power=60.0, color=(1.0, 0.7, 0.4), radius=0.05):
     o = bpy.data.objects.new('lamp', d)
     bpy.context.scene.collection.objects.link(o)
     o.location = loc
+    return o
+
+
+def spot(loc, power=200.0, color=(1.0, 0.7, 0.4), cone_deg=80, blend=0.6, radius=0.05, rot=(0, 0, 0)):
+    """Downward spot by default (pools of light under lamps)."""
+    d = bpy.data.lights.new('spot', 'SPOT')
+    d.energy = power
+    d.color = color
+    d.spot_size = math.radians(cone_deg)
+    d.spot_blend = blend
+    d.shadow_soft_size = radius
+    o = bpy.data.objects.new('spot', d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = rot
     return o
 
 

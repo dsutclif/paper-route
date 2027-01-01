@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { spineTexture } from './bookSpines.ts';
 
 export interface SpaceCam { name: string; pos: number[]; look: number[] }
 export interface SpaceData {
@@ -34,7 +35,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
     const src = m.material as THREE.MeshStandardMaterial;
     if (name.includes('vl_')) {
       const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-      mat.color.setScalar(scale);
+      if (m.geometry.getAttribute('uv')) { mat.map = spineTexture(); mat.color.setScalar(scale / 0.72); } else mat.color.setScalar(scale);
       m.material = mat; owned.add(mat); owned.add(src);
       return;
     }

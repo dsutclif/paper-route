@@ -25,7 +25,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 const doc = await io.read(src);
 await doc.transform(
-  dedup(), prune(), weld(),
+  dedup(), prune({ keepAttributes: true }), weld(),
   quantize({ quantizePosition: 16, quantizeTexcoord: 16, quantizeNormal: 10, quantizeColor: 16 }),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [TEX, TEX], quality: 82 }),
   meshopt({ encoder: MeshoptEncoder, level: 'medium' }),

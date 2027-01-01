@@ -7,3 +7,4 @@ assets/raw
 assets/build
 public/spaces/*.glb
 public/spaces/*.webp
+__pycache__
