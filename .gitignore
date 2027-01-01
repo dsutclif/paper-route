@@ -5,3 +5,5 @@ dist
 shots
 assets/raw
 assets/build
+public/spaces/*.glb
+public/spaces/*.webp

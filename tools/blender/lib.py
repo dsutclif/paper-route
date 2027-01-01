@@ -47,6 +47,99 @@ def box(name, size, loc, rot_z=0.0, tile=1.0, bevel=0.01, inward=False, coll=Non
     return ob
 
 
+def boxes(name, items, tile=1.0, bevel=0.01, coll=None, color_attr=None):
+    """One mesh from many boxes: items = [(size, loc, rot_z, rgb_or_None)]. Optional per-box albedo attribute."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    ca = bm.loops.layers.float_color.new(color_attr) if color_attr else None
+    for it in items:
+        size, loc = it[0], it[1]
+        rz = it[2] if len(it) > 2 else 0.0
+        rgb = it[3] if len(it) > 3 else None
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        vs = r['verts']
+        bmesh.ops.scale(bm, vec=Vector(size), verts=vs)
+        if rz:
+            from mathutils import Matrix
+            bmesh.ops.rotate(bm, verts=vs, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(rz, 3, 'Z'))
+        bmesh.ops.translate(bm, vec=Vector(loc), verts=vs)
+        if ca and rgb:
+            fs = {f for v in vs for f in v.link_faces}
+            for f in fs:
+                for l in f.loops:
+                    l[ca] = (*rgb, 1.0)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    (coll or bpy.context.scene.collection).objects.link(ob)
+    box_uv(ob, tile)
+    if bevel:
+        add_bevel(ob, bevel)
+    return ob
+
+
+def vertex_bake(objects, scale, samples=64):
+    """Bake full diffuse shading (albedo x light) into a 'lit' float colour attribute, divided by scale.
+    For small clutter (books) that would waste lightmap atlas space. Material must read attribute 'albedo'."""
+    for o in objects:
+        me = o.data
+        lit = me.color_attributes.get('lit') or me.color_attributes.new('lit', 'FLOAT_COLOR', 'CORNER')
+        me.color_attributes.active_color = lit
+    sc = bpy.context.scene
+    setup_cycles(samples)
+    sc.render.bake.use_pass_direct = True
+    sc.render.bake.use_pass_indirect = True
+    sc.render.bake.use_pass_color = True
+    sc.render.bake.target = 'VERTEX_COLORS'
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    t = time.time()
+    bpy.ops.object.bake(type='DIFFUSE')
+    log(f'vertex bake {len(objects)} objects in {time.time() - t:.1f}s')
+    inv = 1.0 / scale
+    for o in objects:
+        d = o.data.color_attributes['lit'].data
+        for c in d:
+            r, g, b, a = c.color
+            c.color = (r * inv, g * inv, b * inv, 1.0)
+        # export material: base colour = baked 'lit' attribute (glTF COLOR_0)
+        m = bpy.data.materials.new(o.name + '_vl')
+        m.use_nodes = True
+        nt = m.node_tree
+        ca = nt.nodes.new('ShaderNodeVertexColor')
+        ca.layer_name = 'lit'
+        nt.links.new(ca.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+        o.data.materials.clear()
+        o.data.materials.append(m)
+        o.data.color_attributes.remove(o.data.color_attributes['albedo'])
+
+
+def albedo_material(name, rough=0.7):
+    """Principled material whose base colour is the 'albedo' colour attribute (for vertex_bake)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    ca = nt.nodes.new('ShaderNodeVertexColor')
+    ca.layer_name = 'albedo'
+    b = nt.nodes['Principled BSDF']
+    nt.links.new(ca.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = rough
+    return m
+
+
+def cull_outside(ob, lo, hi, eps=0.005):
+    """Delete faces whose centre lies outside the world-space box lo..hi (exterior shell faces waste atlas space)."""
+    mw = ob.matrix_world
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    dead = [f for f in bm.faces if any(not (lo[i] - eps <= (mw @ f.calc_center_median())[i] <= hi[i] + eps) for i in range(3))]
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def box_uv(ob, tile=1.0):
     """Project each face along its dominant axis in object space, scaled so 1 repeat = tile metres."""
     me = ob.data
@@ -257,6 +350,7 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
         me.uv_layers.active = me.uv_layers[LM_UV]
         o.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
+    log('uv2: smart project', sum(len(o.data.polygons) for o in objects), 'faces')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, scale_to_bounds=False, correct_aspect=True)
@@ -280,6 +374,7 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT')
+    log('uv2: pack')
     bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, scale=True, margin=margin / size)
     bpy.ops.object.mode_set(mode='OBJECT')
     # UV1 stays the render layer for textures
@@ -311,8 +406,10 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
     bpy.ops.object.bake(type='DIFFUSE', uv_layer=LM_UV)
     bake_s = time.time() - t
     log(f'bake {space_id}: {len(objects)} objects, {size}px, {samples} spp in {bake_s:.1f}s')
-    for nt, n in nodes:
-        nt.nodes.remove(n)
+    for nt in {id(nt): nt for nt, _ in nodes}.values():
+        n = nt.nodes.get('lm_bake')
+        if n:
+            nt.nodes.remove(n)
     # scale so the 99.5th percentile maps to 1.0 in the 8-bit sRGB PNG
     px = list(img.pixels)
     lum = sorted(max(px[i], px[i + 1], px[i + 2]) for i in range(0, len(px), 4))
