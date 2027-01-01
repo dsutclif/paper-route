@@ -24,8 +24,9 @@ export function skyTexture(name: string): THREE.CanvasTexture {
   if (hit) return hit;
   const L = LOOKS[name] ?? LOOKS.evening;
   const W = 1024, H = 512, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = W * 2; cv.height = H * 2;
   const g = cv.getContext('2d')!;
+  g.scale(2, 2);
   let seed = 77;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const sky = g.createLinearGradient(0, 0, 0, H);
@@ -45,10 +46,17 @@ export function skyTexture(name: string): THREE.CanvasTexture {
     for (let x = -20; x < W;) {
       const w = 26 + rnd() * 58, h = (base + (rnd() - 0.3) * vary) * H, y = H - h;
       g.fillStyle = col; g.fillRect(x, y, w, h);
+      const side = w * (0.2 + rnd() * 0.25); // a lit face and a shaded face, then cornice, courses and window bays
+      g.fillStyle = 'rgba(20,14,34,0.2)'; g.fillRect(x + w - side, y, side, h);
+      g.fillStyle = 'rgba(255,236,205,0.22)'; g.fillRect(x, y, w - side, 1.5); g.fillRect(x, y, 1, h);
+      g.fillStyle = 'rgba(20,14,34,0.13)'; g.fillRect(x - 1, y + 4, w + 2, 1.5);
+      for (let wy = y + 8; wy < H - 6; wy += 11) for (let wx = x + 5; wx < x + w - 6; wx += 9) { g.fillRect(wx, wy, 3.5, 5); g.fillRect(wx - 0.5, wy + 6, 4.5, 0.7); }
+      g.fillStyle = col;
       const top = rnd();
       if (top < 0.25) { g.fillRect(x + w * 0.3, y - 16, w * 0.3, 16); g.fillRect(x + w * 0.35, y - 26, 2, 12); } // water tank
       else if (top < 0.45) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w / 2, y - 14); g.lineTo(x + w, y); g.fill(); }
-      else if (top < 0.65) g.fillRect(x + w * 0.7, y - 22, 2, 22);
+      else if (top < 0.65) { g.fillRect(x + w * 0.7, y - 22, 1, 22); for (let k = 0; k < 4; k++) g.fillRect(x + w * 0.7 - 5 + k, y - 20 + k * 3.5, 11 - k * 2, 0.8); }
+      else if (top < 0.85) { g.fillRect(x + 4, y - 7, 8, 7); g.fillRect(x + w * 0.5, y - 10, 5, 10); g.fillRect(x + w * 0.5 - 1, y - 12, 7, 2); }
       g.fillStyle = L.lit;
       for (let wy = y + 8; wy < H - 6; wy += 11) for (let wx = x + 5; wx < x + w - 6; wx += 9) if (rnd() < L.litChance) { g.globalAlpha = 0.5 + rnd() * 0.5; g.fillRect(wx, wy, 3.5, 5); }
       g.globalAlpha = 1;

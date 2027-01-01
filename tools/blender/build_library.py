@@ -30,6 +30,7 @@ iron = lib.flat_material('iron', (0.05, 0.055, 0.05), rough=0.5, metal=0.6)
 opal = lib.flat_material('opal', (1, 0.85, 0.6), emit=(1.0, 0.70, 0.38), emit_strength=6)
 glow = lib.flat_material('bulb', (1, 0.8, 0.5), emit=(1.0, 0.66, 0.32), emit_strength=6)
 banker_g = lib.flat_material('banker', (0.02, 0.16, 0.07), rough=0.15, emit=(0.05, 0.42, 0.16), emit_strength=0.5)
+brass_frame = lib.flat_material('frame_gold', (0.42, 0.28, 0.11), rough=0.45)
 BOOKS = [(0.30, 0.07, 0.055), (0.24, 0.05, 0.045), (0.09, 0.17, 0.11), (0.07, 0.13, 0.09), (0.11, 0.20, 0.17), (0.07, 0.10, 0.18),
          (0.13, 0.16, 0.25), (0.46, 0.31, 0.12), (0.40, 0.26, 0.15), (0.52, 0.45, 0.33), (0.58, 0.52, 0.40), (0.20, 0.09, 0.13),
          (0.26, 0.17, 0.10), (0.33, 0.21, 0.13)]
@@ -129,6 +130,26 @@ for y in PIERS:
 truss += [((0.16, B1 - A1, 0.2), (x, (A1 + B1) / 2, HH - 0.1)) for x in (-5.4, -3.4, -1.7, 0, 1.7, 3.4, 5.4)]
 add(lib.boxes('truss', truss, tile=1.2, bevel=0.02), oak, 0.6)
 
+# wainscot: panelled oak dado on the bare walls the letter flies straight at
+wn = []
+
+
+def dado(a0, a1, at, axis, sgn, h=1.3):
+    """Panelling from a0 to a1 along the wall plane at `at`; sgn = the side the room is on."""
+    n = max(1, round((a1 - a0) / 0.72))
+    pc = [(a1 - a0, 0.03, h, (a0 + a1) / 2, h / 2, 0.015), (a1 - a0, 0.09, 0.07, (a0 + a1) / 2, h, 0.045), (a1 - a0, 0.055, 0.2, (a0 + a1) / 2, 0.1, 0.028), (a1 - a0, 0.05, 0.11, (a0 + a1) / 2, h - 0.09, 0.025)]
+    pc += [(0.1, 0.05, h, a0 + (a1 - a0) * i / n, h / 2, 0.025) for i in range(n + 1)]
+    for l, d, hh, c, z, o in pc:
+        wn.append(((l, d, hh), (c, at + sgn * o, z)) if axis == 'y' else ((d, l, hh), (at + sgn * o, c, z)))
+
+
+for s in (-1, 1):
+    dado(*sorted((s * 2.1, s * (HW - 0.45))), B1 - 0.25, 'y', -1)
+    dado(*sorted((s * 1.75, s * BW)), L, 'y', -1, 0.95)
+    dado(C1 + 0.2, L, s * BW, 'x', -s, 0.95)
+wn += [((BW - 1.9, 0.06, 0.09), (s * (BW + 1.9) / 2, L - 0.03, 4.0)) for s in (-1, 1)] + [((0.06, L - C1, 0.09), (s * (BW - 0.03), (C1 + L) / 2, 4.0)) for s in (-1, 1)]
+add(lib.boxes('wainscot', wn, tile=0.9, bevel=0.01), oak, 0.8)
+
 # ------------------------------------------------ shelves + books
 chunks = {}
 
@@ -225,14 +246,15 @@ def stack(name, cx, y, z0, top, w, seed, wy=(0.34, 0.46), yaw=0.12):
 
 
 # 1. the fallen atlas jammed across the canyon: under it or over it. 2-3. stacks filling one half, then the other
-ob.tome((3.5, 0.62, 0.17), (0, 8.5, 1.5), 0.0, RED, 2)
+ob.tome((1.74, 0.62, 0.17), (-0.86, 8.5, 1.505), 0.02, RED, 2)     # two atlases end to end, so the titles stay sharp
+ob.tome((1.70, 0.56, 0.15), (0.88, 8.52, 1.495), -0.025, (0.42, 0.27, 0.09), 1)
 col('atlas', (3.5, 0.62, 0.17), (0, 8.5, 1.5))
 stack('stack_r', 0.92, 15.5, 0, 2.1, 1.45, 3)
 stack('stack_l', -0.92, 22.0, 0, 2.4, 1.45, 5)
 # 4. hall: globe lamps on long rods swinging across the line
-for i, (x, y, z, ph) in enumerate(((0.5, 30.0, 2.3, 0.0), (-0.3, 46.0, 2.2, 0.35))):
+for i, (x, y, z, ph) in enumerate(((0.5, 30.0, 2.3, 0.0), (1.9, 46.0, 2.2, 0.35))):
     top = HH - 1.42
-    gl = kit.lathe('g', [(0.0, -0.25), (0.14, -0.21), (0.235, -0.09), (0.25, 0.0), (0.235, 0.09), (0.14, 0.21), (0.05, 0.25)], (x, y, z), 18, opal)
+    gl = kit.lathe('g', [(0.0, -0.25), (0.14, -0.21), (0.235, -0.09), (0.25, 0.0), (0.235, 0.09), (0.14, 0.21), (0.05, 0.25)], (x, y, z), 32, opal)
     cap = kit.lathe('c', [(0.0, 0.34), (0.05, 0.33), (0.06, 0.27), (0.13, 0.215), (0.0, 0.2)], (x, y, z), 14, brass)
     rod = lib.box('r', (0.022, 0.022, top - z - 0.3), (x, y, (top + z + 0.3) / 2), bevel=0)
     lib.assign(rod, brass)
@@ -285,6 +307,14 @@ for cx, ys in ((-3.6, (28.6, 30.8, 33.0)), (3.4, (37.0, 39.2, 41.4)), (0.0, (40.
 col('banker', (0.18, 0.36, 0.46), (0, 40.8, 1.0))
 for s, h, sd in ((-1, 1.15, 11), (1, 0.8, 12)):
     stack(f'tower{s}', s * 0.58, 38.2, TZ, TZ + h, 0.46, sd, wy=(0.28, 0.36), yaw=0.2)
+# 5b. a free-standing case splits the hall: calm air left, the swinging lamp and a stamp right, or over the top
+IY0, IY1, IH = 44.8, 47.4, 2.45
+for s in (-1, 1):
+    shelf_wall('obst', s * 0.36, 0, IY0, IY1, 0, IH, 6, s)
+add(lib.boxes('island_ends', [((0.84, 0.05, IH + 0.1), (0, y, (IH + 0.1) / 2)) for y in (IY0 - 0.04, IY1 + 0.04)] + [((0.95, 0.09, 0.1), (0, IY0 - 0.06, z)) for z in (0.06, 1.0, IH + 0.08)], tile=0.9, bevel=0.012), oak, 1.2)
+kit.stamp_picture(add, 0.5, 0.66, (0, IY0 - 0.066, 1.62), '-y', brass_frame, 61, 'isl')
+stack('island_top', 0.05, 45.2, IH + 0.07, IH + 0.5, 0.5, 44, wy=(0.28, 0.36), yaw=0.3)
+col('island', (0.86, IY1 - IY0 + 0.14, IH + 0.1), (0, (IY0 + IY1) / 2, (IH + 0.1) / 2))
 # 6. second canyon: a book doorway, 7. then books pushed out from both shelves
 for s in (-1, 1):
     stack(f'pier{s}', s * 1.22, 55.0, 0, 1.95, 0.9, 20 + s, yaw=0.08)
@@ -428,7 +458,7 @@ cams = [
 ]
 shafts = [{'c': T3((HW, y, z + h / 2)), 'dir': T3(SUN), 'span': T3((0, 0, h * 0.5)), 'stack': T3((0, w * 0.42, 0)), 'len': 9.5, 'n': 4, 'k': 1.0} for y, w, h, z in WINS]
 shafts.append({'c': T3((0, L, EW[2] + 2.0)), 'dir': T3(SUN), 'span': T3((EW[0] * 0.48, 0, 0)), 'stack': T3((0, 0, 1.7)), 'len': 7, 'n': 5, 'k': 0.8})
-stamps = [{'id': 'a', 'pos': T3((0.95, 12.0, 2.5))}, {'id': 'b', 'pos': T3((2.4, 34.0, 2.9))}, {'id': 'c', 'pos': T3((-1.0, 58.4, 1.2))}]
+stamps = [{'id': 'a', 'pos': T3((0.95, 12.0, 2.5))}, {'id': 'b', 'pos': T3((1.2, 47.2, 1.75))}, {'id': 'c', 'pos': T3((-1.0, 58.4, 1.2))}]
 pts, rlen = kit.rail_points(rail, 1.0)
 info = {
     'speed': 4.5, 'start': 0.5, 'checkpoints': [0.5, 25.5, 51.0], 'zone': 'library', 'stamps': stamps, 'shafts': shafts, 'sky': 'evening',
