@@ -35,6 +35,8 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
   ]);
   if (lm) { if (!(lm as THREE.CompressedTexture).isCompressedTexture) lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
   const scale = data.lightmapScale ?? 1;
+  // keyDir is the direction the key light travels; the relief patch wants the direction it comes from
+  const keyFrom = new THREE.Vector3(...((data.keyDir ?? [0, -1, 0]) as [number, number, number])).normalize().negate();
   const owned = new Set<THREE.Material | THREE.Texture | THREE.BufferGeometry>();
   if (lm) owned.add(lm);
   gltf.scene.traverse((o) => {
@@ -61,11 +63,23 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
       src.envMapIntensity = 0.35;
       // the bake already holds all diffuse light: keep the env for specular only, else it lifts every baked
       // surface evenly (shelves came out brighter than the vertex-lit books beside them)
+      // Directional normal-map fix (tech-artist change 3): a lightmap has no direction, so normal maps went flat.
+      // Scale the baked light by how the perturbed normal faces the space's key light relative to the flat
+      // surface normal: flat areas are unchanged, grain/plaster relief returns. Blended 50 %, clamped.
+      const hasRelief = !!src.normalMap;
       src.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>',
-          THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', ''));
+        let maps = THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '');
+        if (hasRelief) {
+          sh.uniforms.keyFrom = { value: keyFrom };
+          sh.fragmentShader = 'uniform vec3 keyFrom;\n' + sh.fragmentShader;
+          maps = maps.replace('irradiance += lightMapIrradiance;', `
+            vec3 kd = normalize( ( viewMatrix * vec4( keyFrom, 0.0 ) ).xyz );
+            float relief = ( dot( normal, kd ) * 0.5 + 0.5 ) / max( dot( nonPerturbedNormal, kd ) * 0.5 + 0.5, 0.15 );
+            irradiance += lightMapIrradiance * clamp( mix( 1.0, relief, 0.5 ), 0.6, 1.5 );`);
+        }
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', maps);
       };
-      src.customProgramCacheKey = () => 'lm-no-ibl-diffuse';
+      src.customProgramCacheKey = () => (hasRelief ? 'lm-relief' : 'lm-no-ibl-diffuse');
     }
   });
   return {
