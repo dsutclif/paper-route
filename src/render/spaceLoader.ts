@@ -49,6 +49,13 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
       src.lightMap = lm;
       src.lightMapIntensity = scale * Math.PI;
       src.envMapIntensity = 0.35;
+      // the bake already holds all diffuse light: keep the env for specular only, else it lifts every baked
+      // surface evenly (shelves came out brighter than the vertex-lit books beside them)
+      src.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>',
+          THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', ''));
+      };
+      src.customProgramCacheKey = () => 'lm-no-ibl-diffuse';
     }
   });
   return {

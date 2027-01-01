@@ -135,9 +135,12 @@ def vertex_bake(objects, scale, samples=64):
     inv = 1.0 / scale
     for o in objects:
         d = o.data.color_attributes['lit'].data
-        for c in d:
-            r, g, b, a = c.color
-            c.color = (r * inv, g * inv, b * inv, 1.0)
+        # corners of a book inside a shelf bay touch the board/neighbours and bake near-black: light each face
+        # by its brightest corner (the open one), close to what the face centre receives
+        for p in o.data.polygons:
+            best = max((tuple(d[i].color) for i in p.loop_indices), key=lambda c: c[0] + c[1] + c[2])
+            for i in p.loop_indices:
+                d[i].color = (best[0] * inv, best[1] * inv, best[2] * inv, 1.0)
         # export material: base colour = baked 'lit' attribute (glTF COLOR_0)
         m = bpy.data.materials.new(o.name + '_vl')
         m.use_nodes = True
@@ -409,7 +412,7 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
         me = o.data
         mw = o.matrix_world
         centre = mw @ (sum((v.co for v in me.vertices), Vector()) / max(len(me.vertices), 1))
-        dens = dens_near if _rail_dist(centre, rail) <= near else dens_far
+        dens = (dens_near if _rail_dist(centre, rail) <= near else dens_far) * o.get('lm_weight', 1.0)
         a3 = sum(p.area for p in me.polygons) * (mw.to_scale()[0] * mw.to_scale()[1])
         uvl = me.uv_layers[LM_UV].data
         a2 = 0.0

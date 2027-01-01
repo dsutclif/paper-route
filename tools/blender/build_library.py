@@ -15,12 +15,15 @@ lib.reset()
 W, L, H = 10.0, 26.0, 4.6
 # palette: key = amber, complement = deep bottle green
 PLASTER_TINT = (0.42, 0.50, 0.42)
+CEIL_TINT = (0.40, 0.31, 0.24)   # dark boarded oak: the plaster read as a flat grey-green plane
+FLOOR_TINT = (0.62, 0.50, 0.40)
 OAK_DARK = (0.52, 0.44, 0.36)
 BOOKS = [(0.33, 0.05, 0.04), (0.06, 0.17, 0.10), (0.09, 0.24, 0.16), (0.05, 0.16, 0.14), (0.05, 0.07, 0.17), (0.10, 0.13, 0.26),
          (0.55, 0.36, 0.10), (0.48, 0.32, 0.20), (0.62, 0.55, 0.42), (0.70, 0.64, 0.50), (0.22, 0.08, 0.14), (0.30, 0.20, 0.12)]
 
 plaster = lib.ph_material('plastered_wall_03', tint=PLASTER_TINT)
-oak_floor = lib.ph_material('oak_wood_planks')
+oak_floor = lib.ph_material('oak_wood_planks', tint=FLOOR_TINT)
+ceil_plaster = lib.ph_material('oak_wood_planks', tint=CEIL_TINT)  # boarded oak ceiling, darker than the shelves
 oak = lib.ph_material('oak_wood_planks', tint=OAK_DARK)
 static, colliders = [], []
 
@@ -36,7 +39,7 @@ def col(name, size, loc, rz=0.0):
 floor = lib.box('floor', (W, L, 0.1), (0, L / 2, -0.05), tile=2.0, bevel=0)
 lib.assign(floor, oak_floor)
 ceil = lib.box('ceiling', (W, L, 0.1), (0, L / 2, H + 0.05), tile=2.5, bevel=0)
-lib.assign(ceil, plaster)
+lib.assign(ceil, ceil_plaster)
 walls = lib.boxes('walls', [
     ((0.2, L, H), (-W / 2 - 0.1, L / 2, H / 2)), ((0.2, L, H), (W / 2 + 0.1, L / 2, H / 2)),
     ((W, 0.2, H), (0, -0.1, H / 2)),
@@ -48,6 +51,7 @@ walls = lib.boxes('walls', [
 lib.assign(walls, plaster)
 # ceiling beams + skirting + window frame (oak, bevelled)
 trim = [((W, 0.25, 0.3), (0, y, H - 0.15)) for y in range(3, int(L), 4)]
+trim += [((0.18, L, 0.2), (x, L / 2, H - 0.1)) for x in (-3.3, -1.75, 1.75, 3.3)]  # coffers with the cross beams
 trim += [((0.04, L, 0.18), (x, L / 2, 0.09)) for x in (-W / 2 + 0.02, W / 2 - 0.02)]
 trim += [((0.12, 0.34, 2.7), (x, L + 0.1, 2.15)) for x in (-0.86, 0.86)]          # jambs
 trim += [((1.84, 0.36, 0.14), (0, L + 0.1, 0.84)), ((1.84, 0.34, 0.14), (0, L + 0.1, 3.46))]  # sill, head
@@ -56,7 +60,17 @@ woodtrim = lib.boxes('trim', trim, tile=1.2, bevel=0.012)
 lib.assign(woodtrim, oak)
 for o in (floor, ceil, walls):
     lib.cull_outside(o, (-W / 2, 0, 0), (W / 2, L + 0.29, H))
-static += [floor, ceil, walls, woodtrim]
+floor['lm_weight'] = 2.2   # the floor carries the sun patch and lamp pools: give it texels
+ceil['lm_weight'] = 0.7
+walls['lm_weight'] = 0.8
+# runner rug down the canyon: oxblood border, bottle-green field (the complement, low under the amber pools)
+rug_b = lib.boxes('rug_border', [((1.34, 21.0, 0.012), (0, 11.6, 0.006))], tile=1.0, bevel=0.004)
+lib.assign(rug_b, lib.flat_material('rug_red', (0.22, 0.045, 0.03), rough=0.95))
+rug_f = lib.boxes('rug_field', [((1.1, 20.76, 0.014), (0, 11.6, 0.008))], tile=1.0, bevel=0.003)
+lib.assign(rug_f, lib.flat_material('rug_green', (0.04, 0.062, 0.045), rough=0.95))
+for r in (rug_b, rug_f):
+    r['lm_weight'] = 1.6
+static += [floor, ceil, walls, woodtrim, rug_b, rug_f]
 col('floor', (W, L, 0.1), (0, L / 2, -0.05))
 col('ceiling', (W, L, 0.1), (0, L / 2, H + 0.05))
 
@@ -64,10 +78,12 @@ col('ceiling', (W, L, 0.1), (0, L / 2, H + 0.05))
 SH_H, SH_D, BOARDS = 2.7, 0.34, 6
 SPINES = 6  # spine designs in the runtime atlas (src/render/bookSpines.ts), + 1 plain column
 shelf_items, book_items = [], []
+back_items = []  # outer runs + canyon backs: seen only at a distance, fewer lightmap texels
 
 
-def shelf_run(x_face, facing, y0, y1, fill=True):
+def shelf_run(x_face, facing, y0, y1, fill=True, items=None):
     """Shelving along Y from y0..y1; front face at x_face, opening toward `facing` (+1 / -1)."""
+    shelf_items = back_items if items == 'back' else globals()['shelf_items']
     back_x = x_face - facing * SH_D
     cx = (x_face + back_x) / 2
     ln = y1 - y0
@@ -114,12 +130,15 @@ def shelf_run(x_face, facing, y0, y1, fill=True):
 
 for s in (-1, 1):
     shelf_run(s * 1.55, -s, 0.6, 22.5)     # inner canyon walls, gap at the far end before the window
-    shelf_run(s * 4.55, -s, 0.6, 24.5)     # outer runs along the walls
-    shelf_run(s * 2.0, s, 0.6, 22.5, fill=False)  # backs of the canyon face the side aisles
+    shelf_run(s * 4.55, -s, 0.6, 24.5, items='back')     # outer runs along the walls
+    shelf_run(s * 2.0, s, 0.6, 22.5, fill=False, items='back')  # backs of the canyon face the side aisles
     col(f'canyon{s}', (0.8, 21.9, SH_H + 0.1), (s * 1.78, 11.55, SH_H / 2))
 shelves = lib.boxes('shelves', shelf_items, tile=1.0, bevel=0.008)
 lib.assign(shelves, oak)
-static.append(shelves)
+shelves_back = lib.boxes('shelves_back', back_items, tile=1.0, bevel=0.008)
+lib.assign(shelves_back, oak)
+shelves_back['lm_weight'] = 0.4
+static += [shelves, shelves_back]
 
 # ---- corridor obstacles (the letter is 0.15 m; a book is a cliff) ----
 obst = []
@@ -156,7 +175,7 @@ bulb = lib.flat_material('bulb', (1, 0.8, 0.5), emit=(1.0, 0.62, 0.28), emit_str
 shades, rods = [], []
 for y in (3.5, 9.5, 15.0, 21.0):
     shades.append((0.26, 0.05, 0.2, (0, y, 3.33)))
-    lib.point((0, y, 3.75), power=12, color=(1.0, 0.7, 0.45), radius=0.1)  # spill up onto the ceiling
+    lib.point((0, y, 3.75), power=30, color=(1.0, 0.7, 0.45), radius=0.1)  # spill up onto the ceiling
     rods.append(((0.012, 0.012, H - 3.42), (0, y, 3.42 + (H - 3.42) / 2)))
     lib.spot((0, y, 3.2), power=520, color=(1.0, 0.6, 0.28), cone_deg=140, blend=0.85, radius=0.06)
     for sx in (-3.3, 3.3):  # aisle lamps, dimmer

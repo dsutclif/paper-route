@@ -29,19 +29,22 @@ export function makeAtmosphere(scene: THREE.Scene, data: SpaceData, tier: 'low' 
   const end = new THREE.Vector3(...(rail[rail.length - 1] as [number, number, number]));
   const dir = new THREE.Vector3(...((data.keyDir ?? [0, -0.4, 0.9]) as [number, number, number])).normalize();
   const len = 8;
-  for (let i = 0; i < 3; i++) {
+  // the window beam is a slab (window width x window height) sloping down into the room: stack cards that span
+  // the width, one per height band, so it reads as a sloped beam ending in the baked floor patch, not a curtain
+  const bands = [-1.0, -0.35, 0.3, 0.95];
+  for (let i = 0; i < bands.length; i++) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: shaftVert, fragmentShader: shaftFrag, transparent: true, depthWrite: false,
       blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-      uniforms: { col: { value: new THREE.Color('#ffb870') }, strength: { value: 0.32 }, time: { value: 0 } },
+      uniforms: { col: { value: new THREE.Color('#ffb870') }, strength: { value: 0.11 }, time: { value: 0 } },
     });
-    const geo = new THREE.PlaneGeometry(1.5, len);
+    const geo = new THREE.PlaneGeometry(1.7, len);
     geo.translate(0, -len / 2, 0); // v=1 at the window
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(end).addScaledVector(dir, 0.2);
+    m.position.y += bands[i];
     // orient plane's +Y to -dir (back toward the window), rotate around the shaft axis
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
-    m.rotateY((i / 3) * Math.PI);
     group.add(m);
     shafts.push(mat);
   }
@@ -51,9 +54,9 @@ export function makeAtmosphere(scene: THREE.Scene, data: SpaceData, tier: 'low' 
     const n = tier === 'high' ? 900 : 500;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const t = Math.random() * len, r = Math.random() ** 0.5 * 0.6, a = Math.random() * Math.PI * 2;
+      const t = Math.random() * len;
       const p = end.clone().addScaledVector(dir, t);
-      pos[i * 3] = p.x + Math.cos(a) * r; pos[i * 3 + 1] = p.y + Math.sin(a) * r; pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.6;
+      pos[i * 3] = p.x + (Math.random() - 0.5) * 1.5; pos[i * 3 + 1] = p.y + (Math.random() - 0.5) * 2.2; pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.3;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
