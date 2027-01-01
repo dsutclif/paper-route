@@ -17,15 +17,15 @@
   "id": "plane-physics",
   "desc": "Flap, glide, dive, cruise, wingover turn per tuning.ts",
   "check": "tools/sim-test envelope numbers logged",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "node tools/sim-test.ts: all passed 2027-01-01 (apex, cruise, turn, glide vs fall logged)"
  },
  {
   "id": "collision",
   "desc": "Small capsule hitbox vs boxes/capsules; graze = scrape",
   "check": "tools/sim-test cases",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "node tools/sim-test.ts: wall crash, shallow floor scrape, fan blade crash all ok 2027-01-01"
  },
  {
   "id": "plane-model",
