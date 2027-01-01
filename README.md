@@ -14,13 +14,13 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 
 | Session | Date | Weekly % start → end | Project total |
 |---|---|---|---|
-| 1 (setup, research, core) | 2027-01-01 | 2 → ? | ? |
+| 1 (setup, research, core) | 2027-01-01 | 2 → 4 (+ two Sonnet workers still running) | ~2 % |
 
 **Lock:** before working, read `.tmp/lock` (ISO time). If it is newer than 100 minutes, another session is working: stop at once. Otherwise write the current time there and refresh it at every commit. Delete it when you end.
 
-**State:** research done (`docs/research/`), spec (`docs/SPEC.md`), decisions (`docs/DECISIONS.md`), rubric (`docs/RUBRIC.md`), feature list (`features.json`). Code: scaffold only.
+**State (end of session 1, 2027-01-01):** research done (`docs/research/`), spec (`docs/SPEC.md`), decisions (`docs/DECISIONS.md`), rubric (`docs/RUBRIC.md`), feature list (`features.json`), full engine design (`docs/ARCHITECTURE.md`: read it, it is the build plan). Code: `src/types.ts`, `src/sim/` (tuning, level data + grid + animated capsules + RNG, plane physics with flap/turn/glide/dive, graze-vs-crash collision, events); `node tools/sim-test.ts` passes. Two Sonnet workers built, in the same folder, `src/render/texgen.ts` + `src/debug/atlas.ts` + `debug-atlas.html` + `tools/shot-atlas.mjs` (GPU procedural texture atlas, 42 materials) and `src/audio/*` + `debug-audio.html` + `tools/audio-check.mjs` (procedural WebAudio). Session 1 ended before reviewing them: check they typecheck, run their proof scripts, look at `shots/atlas.png` at 0.4 scale, fix or re-brief, then commit them.
 
-**Next step:** build milestone M1 (core loop, input, plane physics, collision, plane model, camera, one test room), then M2 (textures, stage shader, post, rooftop + office + window transition).
+**Next step:** M1 per ARCHITECTURE.md: `src/main.ts` + `index.html` (loop at 120 Hz with interpolation, pointer input: screen halves + hold + 100 ms buffer, keyboard), `src/render/stageMaterial.ts`, `src/render/stage.ts`, `src/render/planeMesh.ts`, camera, `src/world/builder.ts` with `room()`/`window()`/`shelf()`/`books()`/`desk()`/`lamp()`/`fan()` and one test chunk (an office room entered through a window from a dawn rooftop). Then `tools/shot.mjs` screenshots, then M2. Keep coupled engine/render work in the main session; hand isolated pieces (chunk templates for one space, bots, UI screens) to Sonnet workers with the ARCHITECTURE builder API as their contract.
 
 **Milestones:** M1 core → M2 look (first council review) → M3 all seven acts + generator + bots → M4 UI, story, audio, modes → M5 perf tiers, polish, council → M6 deploy + final council.
 
