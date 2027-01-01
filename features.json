@@ -1,298 +1,338 @@
-[
- {
-  "id": "asset-fetch",
-  "milestone": "R2",
-  "desc": "tools/fetch-assets.mjs pulls CC0 textures/HDRIs/models from Poly Haven + ambientCG APIs into assets/raw with manifest.json (ids, URLs, licence)",
-  "check": "run it; manifest lists every file; CREDITS.md generated",
-  "passes": false,
-  "evidence": ""
+{
+ "tokenCapsPctOfWeek": {
+  "R2": 15,
+  "R3": 20,
+  "R4": 25,
+  "R5+R6": "rest, 5 reserve"
  },
- {
-  "id": "blender-bake",
-  "milestone": "R2",
-  "desc": "tools/blender/build_<space>.py builds a space headless: shell + hero props, bevels, UV2, Cycles lightmap + AO bake, GLB + collider JSON export",
-  "check": "blender -b -P run log; bake PNG + GLB exist; bake time logged",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "optimize",
-  "milestone": "R2",
-  "desc": "tools/optimize.mjs: gltf-transform dedup/prune/weld/meshopt/resize/WebP into public/spaces",
-  "check": "sizes logged per space; loads in three without errors",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "space-loader",
-  "milestone": "R2",
-  "desc": "GLTF+meshopt load, lightmap on channel 1 + AO into MeshStandardMaterial, per-space HDRI specular, compileAsync, dispose",
-  "check": "smoke: load/unload 2 spaces, renderer.info memory returns to baseline",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "post",
-  "milestone": "R2",
-  "desc": "One merged pmndrs pass: AgX, LUT per space, bloom, vignette, grain; N8AO on high; low = tone map + LUT",
-  "check": "screenshot per tier; draw passes counted",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "atmosphere",
-  "milestone": "R2",
-  "desc": "FogExp2 per space, light-shaft cards, dust motes, window glow",
-  "check": "still shows shafts and motes in library",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "plane-model",
-  "milestone": "R2",
-  "desc": "Classic dart from real fold geometry, paper texture, crease normals, back-lit translucency, rear wings visible at frame bottom",
-  "check": "still crops at phone size",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "look-still-library",
-  "milestone": "R2",
-  "desc": "First-person library vista in the game renderer",
-  "check": "look council (fresh seats + calibration) scores rubric lines 2-3 >= 4",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "look-still-rooftop",
-  "milestone": "R2",
-  "desc": "First-person dawn rooftop vista in the game renderer",
-  "check": "look council scores rubric lines 2-3 >= 4",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "core-loop",
-  "milestone": "R3",
-  "desc": "Fixed 120 Hz sim, interpolated render, no per-frame allocation",
-  "check": "tools/smoke: 5 s run, heap flat, 0 console errors",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "rail",
-  "milestone": "R3",
-  "desc": "Spline rail per space, arc-length param, parallel-transport frames, corridor bounds",
-  "check": "tools/sim-test rail cases",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "input",
-  "milestone": "R3",
-  "desc": "Side taps (halves landscape, thirds portrait), both = straight, hold = glide, keyboard, 100 ms buffer, optional tilt",
-  "check": "tools/sim-test input cases",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "plane-physics",
-  "milestone": "R3",
-  "desc": "Flappy vertical + damped lateral offset per tuning.ts",
-  "check": "tools/sim-test envelope numbers logged",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "collision",
-  "milestone": "R3",
-  "desc": "Sphere hitbox vs OBB/capsule/animated colliders from Blender proxies; graze = scrape",
-  "check": "tools/sim-test cases",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "camera",
-  "milestone": "R3",
-  "desc": "First-person from the nose, FOV rule, bank<=10 deg, pitch<=12 deg, reduce-motion",
-  "check": "screenshots portrait + landscape",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "first-playable",
-  "milestone": "R3",
-  "desc": "One outdoor + one indoor space joined through a window, flyable start to end, restart < 1 s",
-  "check": "bot clears both; video/screens; phone-size smoke",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "deploy",
-  "milestone": "R3",
-  "desc": "GitHub Pages via Actions; link pushed to Doug",
-  "check": "live URL returns the game",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "bots",
-  "milestone": "R3",
-  "desc": "Envelope bot with +-80 ms jitter proves every segment; human-like bot",
-  "check": "tools/bot report all segments pass",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act1-rooftop",
-  "milestone": "R4",
-  "desc": "Bedroom desk → window → dawn rooftops",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act2-street",
-  "milestone": "R4",
-  "desc": "Street of signs → office window",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act3-office",
-  "milestone": "R4",
-  "desc": "Office floor, fans, lamps",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act4-lightwell",
-  "milestone": "R4",
-  "desc": "Light well climb, vents, library skylight",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act5-library-laundry",
-  "milestone": "R4",
-  "desc": "Library shelf canyons → laundromat",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act6-stairs-subway",
-  "milestone": "R4",
-  "desc": "Stairwell dive → subway, train",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "act7-ending",
-  "milestone": "R4",
-  "desc": "Night roofs → Grandma's window, letter arrives",
-  "check": "bot + look council",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "streaming",
-  "milestone": "R4",
-  "desc": "Current + next space resident, compileAsync, no hitch > 50 ms at transitions",
-  "check": "perf trace across all transitions",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "window-transition",
-  "milestone": "R4",
-  "desc": "Window threshold: rail continuity, postmark stamp, grade blend",
-  "check": "screens across each window",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "hud-ui",
-  "milestone": "R5",
-  "desc": "Title, postmark stamps, death card, restart < 1 s, pause",
-  "check": "screens",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "letter-story",
-  "milestone": "R5",
-  "desc": "Letter lines per act, ending",
-  "check": "screens",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "audio",
-  "milestone": "R5",
-  "desc": "Procedural WebAudio retuned: wind, taps, crash, zone beds, music",
-  "check": "tools/audio-check",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "daily-mode",
-  "milestone": "R5",
-  "desc": "Daily seed (hazard phases), one life, share text",
-  "check": "unit test seed stability",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "settings",
-  "milestone": "R5",
-  "desc": "One-button, tilt, sensitivity, audio, reduce motion, quality",
-  "check": "screens",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "save",
-  "milestone": "R5",
-  "desc": "Best, checkpoints, unlocks in localStorage",
-  "check": "unit",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "perf-tiers",
-  "milestone": "R6",
-  "desc": "Tier pick, DPR caps, dynamic resolution, auto step-down, 30 fps floor",
-  "check": "tools/perf at 4x throttle per tier within SPEC budgets",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "ios-safety",
-  "milestone": "R6",
-  "desc": "Context loss, audio unlock, safe areas, no zoom, memory under iOS tab limit",
-  "check": "tools/smoke + memory report",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "pwa",
-  "milestone": "R6",
-  "desc": "Manifest, icons, add-to-home-screen",
-  "check": "lighthouse/installability check",
-  "passes": false,
-  "evidence": ""
- },
- {
-  "id": "review-pass",
-  "milestone": "R6",
-  "desc": "Build council scores every rubric line >= 4 (brief keeper veto)",
-  "check": "docs/reviews/*.md",
-  "passes": false,
-  "evidence": ""
- }
-]
+ "features": [
+  {
+   "id": "asset-fetch",
+   "milestone": "R2",
+   "desc": "tools/fetch-assets.mjs pulls CC0 textures/HDRIs/models from Poly Haven + ambientCG APIs into assets/raw with manifest.json (ids, URLs, licence)",
+   "check": "run it; manifest lists every file; CREDITS.md generated",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "blender-bake",
+   "milestone": "R2",
+   "desc": "tools/blender/build_<space>.py builds a space headless: shell + hero props, bevels, UV2, Cycles lightmap + AO bake, GLB + collider JSON export",
+   "check": "blender -b -P run log; bake PNG + GLB exist; bake time logged",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "optimize",
+   "milestone": "R2",
+   "desc": "tools/optimize.mjs: gltf-transform dedup/prune/weld/meshopt/resize/WebP into public/spaces",
+   "check": "sizes logged per space; loads in three without errors",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "ktx2",
+   "milestone": "R2",
+   "desc": "KTX2 via npm ktx2-encoder (ETC1S colour, UASTC normal/lightmap); WebP fallback",
+   "check": "decoded texture MB per space logged vs SPEC gate",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "space-loader",
+   "milestone": "R2",
+   "desc": "GLTF+meshopt load, lightmap on channel 1 + AO into MeshStandardMaterial, per-space HDRI specular, compileAsync, dispose",
+   "check": "smoke: load/unload 2 spaces, renderer.info memory returns to baseline",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "post",
+   "milestone": "R2",
+   "desc": "One merged pmndrs pass: AgX, LUT per space, bloom, vignette, grain; N8AO on high; low = tone map + LUT",
+   "check": "screenshot per tier; draw passes counted",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "atmosphere",
+   "milestone": "R2",
+   "desc": "FogExp2 per space, light-shaft cards, dust motes, window glow",
+   "check": "still shows shafts and motes in library",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "plane-model",
+   "milestone": "R2",
+   "desc": "Classic dart from real fold geometry, paper texture, crease normals, back-lit translucency, rear wings visible at frame bottom",
+   "check": "still crops at phone size",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "dart-fold-test",
+   "milestone": "R2",
+   "desc": "docs/dart-fold.md fold diagram; dart mesh crease pattern matches it; dart shown whole on title/crash/end cards",
+   "check": "diagram vs mesh wireframe screenshot side by side",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "look-still-library",
+   "milestone": "R2",
+   "desc": "First-person library vista in the game renderer",
+   "check": "look council (fresh seats + calibration) scores rubric lines 2-3 >= 4",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "look-still-rooftop",
+   "milestone": "R2",
+   "desc": "First-person dawn rooftop vista in the game renderer",
+   "check": "look council scores rubric lines 2-3 >= 4",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "greybox-flight",
+   "milestone": "R2",
+   "desc": "Greybox rail through the library still scene: taps, gravity, camera, restart (sim may be stubbed)",
+   "check": "Playwright: 10 s flight with scripted taps, screenshots, 0 console errors",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "core-loop",
+   "milestone": "R3",
+   "desc": "Fixed 120 Hz sim, interpolated render, no per-frame allocation",
+   "check": "tools/smoke: 5 s run, heap flat, 0 console errors",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "rail",
+   "milestone": "R3",
+   "desc": "Spline rail per space, arc-length param, parallel-transport frames, corridor bounds",
+   "check": "tools/sim-test rail cases",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "input",
+   "milestone": "R3",
+   "desc": "Side taps (halves landscape, thirds portrait), both = straight, hold = glide, keyboard, 100 ms buffer, optional tilt",
+   "check": "tools/sim-test input cases",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "plane-physics",
+   "milestone": "R3",
+   "desc": "Flappy vertical + damped lateral offset per tuning.ts",
+   "check": "tools/sim-test envelope numbers logged",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "collision",
+   "milestone": "R3",
+   "desc": "Sphere hitbox vs OBB/capsule/animated colliders from Blender proxies; graze = scrape",
+   "check": "tools/sim-test cases",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "camera",
+   "milestone": "R3",
+   "desc": "First-person from the nose, FOV rule, bank<=10 deg, pitch<=12 deg, reduce-motion",
+   "check": "screenshots portrait + landscape",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "first-playable",
+   "milestone": "R3",
+   "desc": "One outdoor + one indoor space joined through a window, flyable start to end, restart < 1 s",
+   "check": "bot clears both; video/screens; phone-size smoke",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "deploy",
+   "milestone": "R3",
+   "desc": "GitHub Pages via Actions; link pushed to Doug",
+   "check": "live URL returns the game",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "size-perf-gate",
+   "milestone": "R3",
+   "desc": "CI fails deploy above per-space size/tri/texture gates; emulated 6x-throttle perf run",
+   "check": "gate script output in CI log",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "bots",
+   "milestone": "R3",
+   "desc": "Envelope bot with +-80 ms jitter proves every segment; human-like bot",
+   "check": "tools/bot report all segments pass",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act1-rooftop",
+   "milestone": "R4",
+   "desc": "Bedroom desk → window → dawn rooftops",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act2-street",
+   "milestone": "R4",
+   "desc": "Street of signs → office window",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act3-office",
+   "milestone": "R4",
+   "desc": "Office floor, fans, lamps",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act4-lightwell",
+   "milestone": "R4",
+   "desc": "Light well climb, vents, library skylight",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act5-library-laundry",
+   "milestone": "R4",
+   "desc": "Library shelf canyons → laundromat",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act6-stairs-subway",
+   "milestone": "R4",
+   "desc": "Stairwell dive → subway, train",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "act7-ending",
+   "milestone": "R4",
+   "desc": "Night roofs → Grandma's window, letter arrives",
+   "check": "bot + look council",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "streaming",
+   "milestone": "R4",
+   "desc": "Current + next space resident, compileAsync, no hitch > 50 ms at transitions",
+   "check": "perf trace across all transitions",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "window-transition",
+   "milestone": "R4",
+   "desc": "Window threshold: rail continuity, postmark stamp, grade blend",
+   "check": "screens across each window",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "hud-ui",
+   "milestone": "R5",
+   "desc": "Title, postmark stamps, death card, restart < 1 s, pause",
+   "check": "screens",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "letter-story",
+   "milestone": "R5",
+   "desc": "Letter lines per act, ending",
+   "check": "screens",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "audio",
+   "milestone": "R5",
+   "desc": "Procedural WebAudio retuned: wind, taps, crash, zone beds, music",
+   "check": "tools/audio-check",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "daily-mode",
+   "milestone": "R5",
+   "desc": "Daily seed (hazard phases), one life, share text",
+   "check": "unit test seed stability",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "settings",
+   "milestone": "R5",
+   "desc": "One-button, tilt, sensitivity, audio, reduce motion, quality",
+   "check": "screens",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "save",
+   "milestone": "R5",
+   "desc": "Best, checkpoints, unlocks in localStorage",
+   "check": "unit",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "perf-tiers",
+   "milestone": "R6",
+   "desc": "Tier pick, DPR caps, dynamic resolution, auto step-down, 30 fps floor",
+   "check": "tools/perf at 4x throttle per tier within SPEC budgets",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "ios-safety",
+   "milestone": "R6",
+   "desc": "Context loss, audio unlock, safe areas, no zoom, memory under iOS tab limit",
+   "check": "tools/smoke + memory report",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "pwa",
+   "milestone": "R6",
+   "desc": "Manifest, icons, add-to-home-screen",
+   "check": "lighthouse/installability check",
+   "passes": false,
+   "evidence": ""
+  },
+  {
+   "id": "review-pass",
+   "milestone": "R6",
+   "desc": "Build council scores every rubric line >= 4 (brief keeper veto)",
+   "check": "docs/reviews/*.md",
+   "passes": false,
+   "evidence": ""
+  }
+ ]
+}

@@ -3,3 +3,4 @@ dist
 *.log
 .tmp
 shots
+assets/raw

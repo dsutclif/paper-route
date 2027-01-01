@@ -1,0 +1,22 @@
+{
+  "note": "CC0 assets fetched by tools/fetch-assets.mjs into assets/raw (gitignored). res = download resolution.",
+  "assets": [
+    { "id": "reading_room", "source": "polyhaven", "kind": "hdri", "res": "1k" },
+    { "id": "hotel_rooftop_balcony", "source": "polyhaven", "kind": "hdri", "res": "2k" },
+    { "id": "kiara_1_dawn", "source": "polyhaven", "kind": "hdri", "res": "2k" },
+    { "id": "oak_wood_planks", "source": "polyhaven", "kind": "texture", "res": "2k" },
+    { "id": "plastered_wall_03", "source": "polyhaven", "kind": "texture", "res": "2k" },
+    { "id": "tarred_gravel", "source": "polyhaven", "kind": "texture", "res": "2k" },
+    { "id": "worn_brick_wall", "source": "polyhaven", "kind": "texture", "res": "2k" },
+    { "id": "brushed_concrete", "source": "polyhaven", "kind": "texture", "res": "2k" },
+    { "id": "Paper001", "source": "ambientcg", "kind": "texture", "res": "2k" },
+    { "id": "wooden_bookshelf_worn", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "book_encyclopedia_set_01", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "decorative_book_set_01", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "metal_office_desk", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "desk_lamp_arm_01", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "painted_wooden_chair_01", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "exterior_aircon_unit", "source": "polyhaven", "kind": "model", "res": "1k" },
+    { "id": "planter_box_01", "source": "polyhaven", "kind": "model", "res": "1k" }
+  ]
+}
