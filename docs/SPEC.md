@@ -1,65 +1,100 @@
-> **SUPERSEDED 2027-01-01 (session 2).** This describes the side-view build (tag `v0-sideview`), which misread Doug's brief. Read `docs/BRIEF.md` and README START HERE. Rewrite this file for the first-person restart; keep only what START HERE lists as reusable.
+# Paper Route — design spec (first-person restart, session 3, 2027-01-01)
 
-# Paper Route — design spec (source of truth)
+Source of truth below `docs/BRIEF.md`. Research: `docs/research/*.md` (new for the restart: `first-person-and-look.md` summarises `fp-games.md`, `web-showcases.md`, `mobile-gpu-costs.md`, `assets-pipeline.md`). Reasons: `docs/DECISIONS.md` (D10 onward).
 
-A letter, folded into a paper dart by a kid at dawn, flies across a city to reach one person by nightfall. Flappy-style one-touch flight through a cutaway city: rooftops and streets outside, offices, a library, a laundromat, a stairwell and the subway inside. Windows are both the obstacles and the doors between worlds.
-
-Research behind every decision: `docs/research/*.md` (game design, level design, mobile tech, visuals, agentic dev). Decisions and their reasons: `docs/DECISIONS.md`.
+## How I read the brief (BRIEF.md, line by line)
+| Doug's words | What it means here | Where it lands |
+|---|---|---|
+| "a 2d (l/r as well as up down)" | Two steering axes only: left/right and up/down. Forward motion is automatic. | Flight model: the dart moves along a route rail; the player controls a 2-D offset (x, y) across the rail's cross-section. D11. |
+| "1p version" | First-person: the camera is the letter's nose; the dart tip shows at the bottom of the frame. No side view, no chase camera. | Camera. D10, D11. |
+| "of Flappy bird" | Gravity always pulls; a tap lifts; gaps to thread; instant restart; simple to learn, hard to master. | Controls, obstacle language, restart < 1 s. |
+| "takes place in a city" | Everything is one city across one day. | The journey table. |
+| "alternatively takes you through indoor and outdoor landscapes" | Spaces alternate out / in / out / in. Windows, doors and vents are the transitions. | Journey: 7 acts alternate. |
+| "not only windows but also indoor objects like books create obstacles" | Windows are obstacles (frames to thread) and indoor props are obstacles: books, shelves, desks, lamps, fans, machines, rails. | Obstacle language. |
+| "rich visual landscape with realistic finishes and textures built in a highly stylized way" | Real scanned materials (CC0 PBR) and baked light, on stylized shapes: chunky bevelled forms, exaggerated proportions, a colour key per space. | Look. D12. |
+| "a plane based on a real paper plane shape you could actually fold" | The classic dart, built from its real fold sequence, with crease shading and paper texture. | Dart. |
+| "I'm not the first ... research what has worked" | research/*.md, including the new first-person research. | Research files. |
+| "wherever there is a challenge or barrier ... address it in a way that builds the aesthetic / story / vibe" | Each constraint becomes a story or look feature (table at the end). | "Barriers as features". |
+| "commercial indie game inspired by AAA studio level design" | Authored spaces with landmarks, leading light, windows as framed payoffs, intro/build/peak/release per act. No random clutter. | Level design. |
+| "must run in browser on mobile smoothly" | 60 fps on mid and high phones, 30 fps floor on low, quality tiers, streaming. | Performance. |
+| "rich, realistic, stylized, playable, and smooth on most smartphones and browsers" | Done = council ≥ 4 on every rubric line + measured perf + bots prove every segment. | Definition of done. |
+| "within max 1 week worth of tokens" | Ledger in START HERE; stop at 95 %. | README. |
+| "Replace Procedural Primitives with PBR & Shaders?" | Yes: modelled and baked assets with PBR materials replace procedural boxes. Procedural only for grime or detail layers. | D12. |
+| "image quality ... miles away from AAA ... less textural than south park paper cutouts" | The look is proven on stills, scored by fresh seats against calibration shots, before any gameplay. | Milestone R2. |
 
 ## Pillars
-1. **One thumb, two axes.** Tap to flap; where you tap steers left or right. Never a second input type.
-2. **Diorama city.** Every space is a lit cutaway set, like a stage: real-feeling materials (brick, plaster, wood grain, book cloth, paper fibre) in stylized shapes, with baked light and a time of day that moves from dawn to night.
-3. **Fair and fast.** Small hitbox, telegraphed hazards, restart in under 1 s, every gap proven reachable by a bot.
-4. **The letter is the story.** The plane is the letter. Each space you cross unfolds another line of it in handwriting. The ending is the letter arriving.
-5. **Runs smooth on a 2019 phone.** 60 fps target, adaptive quality, under 5 MB first load.
+1. **You are the letter.** First-person from the dart's nose, tiny in a real-scale city: books are cliffs, a ceiling fan is a storm.
+2. **Two thumbs, two axes, one verb.** Tap lifts. Which side you tap steers. Both thumbs lift straight up.
+3. **Rich, lit, authored spaces.** Baked light on real materials, one colour key per space, windows glowing at the end of every room.
+4. **Fair and fast.** Readable at speed, hitbox smaller than the dart, restart in under a second at the last window.
+5. **Smooth on most phones.** Quality tiers chosen by measurement, spaces streamed one ahead.
 
-## Controls (DECISIONS: D1)
-- **Tap the right half** of the screen: flap and push right. **Tap the left half**: flap and push left. The plane always glides in the direction it faces at cruise speed; tapping the other side turns it (a quick wingover).
-- **Hold** after a tap: glide (gravity eased, nose levels). Release: nose drops, the plane speeds up.
-- Keyboard: Left/Right or A/D = flap that way, Space/Up = flap forward, hold = glide.
-- **One-button option** (settings): a tap anywhere flaps forward; the plane turns by itself at turn gates. For accessibility and for players who want pure Flappy.
-- Feel numbers live in `src/sim/tuning.ts` (single tunables file). Input buffered 100 ms; collisions forgive a graze (shallow contact at low angle = scrape and slow, not death).
+## Flight model (D11; numbers are starting values in `src/sim/tuning.ts`, tuned by play and bots)
+- The dart travels along a **route rail** (a spline through each space) at a fixed speed per space: indoor 4.5 m/s, outdoor 6.5 m/s, eased over 1.5 s between spaces (fp-games rec 1). Curves in the rail are the level's turns; the player never has to steer around a corner.
+- The player controls the **offset** (x lateral, y vertical) inside the rail's corridor (about 3 m wide x 2.4 m tall indoors, wider outdoors; real walls and props bound it).
+- **Vertical:** gravity 7 m/s²; a tap sets vy = +2.4 m/s (Flappy impulse); **holding** after a tap glides: gravity x 0.35, fall speed capped at 0.9 m/s.
+- **Lateral:** a tap on the left third/half adds vx −1.6 m/s, right adds +1.6 m/s, both (within 80 ms) lifts straight; lateral speed damps with a 0.35 s time constant. A centre dead-zone in portrait counts as "straight".
+- Input buffer 100 ms. Keyboard: A/D or arrows = side taps, Space/W = straight tap, hold = glide.
+- **Optional tilt** steering (settings), and a **one-button mode** (tap anywhere = straight lift; lateral auto-centres on the rail's safe line).
+- Hitbox: sphere of radius 0.06 m (about 80 % of the 0.15 m dart half-span). Grazes (contact angle < 20°) scrape and slow, not crash.
 
-## The journey (one run, about 3 minutes; checkpoints at every window)
-| Act | Space | Time of day | Axis | New idea taught |
-|---|---|---|---|---|
-| 1 | Mina's bedroom and the rooftops | Dawn | → | Flap, glide, washing lines |
-| 2 | Street of signs, then in through a window | Early morning | → then ↓ | Turning, awnings, the first window |
-| 3 | Office floor | Morning | ← | Desks, lamps, ceiling fans (timed) |
-| 4 | Light well climb | Midday | ↑ | Updraft vents, zig-zag climbing |
-| 5 | Library, then the laundromat | Afternoon | → ← | Shelf canyons, dryer exhaust lifts, hanging sheets |
-| 6 | Stairwell dive into the subway | Dusk | ↓ → | Diving, oncoming train light |
-| 7 | Over the night roofs to Grandma's window | Night | → | Payoff: low difficulty, the letter arrives |
+## Camera and comfort (fp-games recs 5, 7, 8)
+- Camera at the dart's nose; the dart's rear wings and fold line show at the bottom of the frame (the player's body, and a collision cue).
+- FOV: vertical 75° in landscape, derived so horizontal stays within 60-95° in any aspect; fixed, never pulsed.
+- Bank follows lateral speed, capped at 10°, smoothed. Pitch follows vy, capped at 12°. **Reduce motion** (settings, also set when the OS asks): bank, pitch sway, shake and wind streaks off.
+- Speed is told by edge wind streaks, dust motes and passing detail, not by FOV.
+- **Landscape first** (two thumbs), portrait supported with a wider vertical FOV clamp.
 
-Each act is intro (safe) → build → peak → release, with a story beat in the release. Inside an act, chunks are picked by seed from a hand-made template pool, so runs vary while the story spine stays fixed.
+## The journey (one run about 4-5 minutes; checkpoint at every window)
+| Act | Space (out/in) | Time | New idea taught |
+|---|---|---|---|
+| 1 | Mina's bedroom desk → out her window to the dawn rooftops (out) | Dawn | Lift, glide, aerials and washing lines |
+| 2 | Street of signs, awnings, a bus → in through an office window (out→in) | Early morning | Lateral steering, the first window |
+| 3 | Office floor: desks, monitors, lamps, ceiling fans (in) | Morning | Timed hazards (fans) |
+| 4 | Light well up between buildings, vents, into the library skylight (out→in) | Midday | Climbing in updrafts |
+| 5 | Library shelf canyons → laundromat (dryer lift, hanging sheets) (in) | Afternoon | Narrow gaps, assistive air |
+| 6 | Stairwell dive → subway platform and tunnel, train light (in) | Dusk | Diving, the oncoming train |
+| 7 | Up a vent to the night roofs → Grandma's lit window (out) | Night | Payoff: calm, the letter arrives |
 
-**Modes:** Journey (checkpoints, the story) and Daily Route (same seed for everyone that day, one life, spoiler-free share text). Unlocks are cosmetic only (paper and fold styles). No accounts, currencies or ads. Save in localStorage.
+Each act: intro (safe, shows the new idea) → build → peak → release with a story beat. **Windows are the checkpoints and the doors between out and in.**
 
-## Obstacle language
-- **Hazards** read as one family: darker, saturated red-orange accents + motion (fans spin, lamps swing). **Safe air** is lit warm. Windows are the brightest thing at the end of a chunk.
-- Static: shelves, book stacks, desks, lamp stems, pipes, chimneys, signs, washing lines.
-- Periodic (telegraphed 0.6-1 s ahead): ceiling fans, swinging lamps, pigeons, blinds, a passing train.
-- Assistive air: vents, radiators, dryer exhausts lift (warm shimmer lines); AC grilles push down.
-- Brushable: hanging sheets, paper stacks (slow you, don't kill).
-- Every gap is sized from the physics envelope (max climb per flap, fall rates) with a jitter margin and checked by the bot.
+## Obstacle language (fp-games recs 2-4, 9, 11)
+- **Lookahead ≥ 1.2 s** of readable space (≥ 5.5 m indoors, ≥ 8 m outdoors) before any decision; fog and room depth are set from this.
+- **Safe air is lit warm**; the way through is where the light is (window glow, lamp pools). Hazards are darker and desaturated with a thin rim light; moving hazards get a red-orange accent and a 0.5 s telegraph (sound + glint).
+- Gaps: at least 4x the hitbox diameter early, 2.5x at the hardest, and always proven by the bot.
+- Nothing hides the next gap: clutter stays outside the corridor or behind the decision point.
+- Static: book stacks, shelves, desks, monitors, lamps, pipes, aerials, signs, washing lines, window frames. Periodic: ceiling fans, swinging lamps, pigeons, blinds, dryer doors, the train. Assistive: vent and dryer updrafts (visible shimmer and dust). Brushable: sheets, paper stacks (slow, no crash).
 
-## Visual direction (DECISIONS: D3, D4)
-- Perspective camera with a narrow field of view looking at the gameplay plane: rooms are real 3D cutaway boxes, parallax is real depth.
-- One custom shader for the world: texture atlas × baked ambient occlusion (vertex colour) × key/fill/ramp light + normal detail on hero surfaces + rim light + light cards (fake lamps, god rays) + depth fog tint + time-of-day grade. No real-time shadows: blob shadows and baked occlusion.
-- Textures are generated on the device at load (canvas): brick, plaster, wallpaper, wood, book spines, paper, glass, concrete, tile, with matching normal maps made from their height. This keeps the download tiny and lets every building vary.
-- One final pass: colour grade per zone, vignette, grain. Bloom only on high tier, at half resolution.
-- The plane is a real classic dart fold, built from its fold geometry, with paper translucency and crease shading.
-- Camera: looks ahead in the travel direction (hazards visible ≥ 1.2 s ahead), eases out outdoors and in indoors, a short shake only on a crash.
-- UI: paper cards, handwriting, rubber stamps and postmarks ("POSTMARKED: LAUNDROMAT"). Crisp DOM text over the canvas.
+## Look (D12; targets per space in research/web-showcases.md)
+- **Baked light on real materials.** Spaces are built in Blender by script from CC0 scanned PBR textures (Poly Haven, ambientCG), Kenney CC0 models and scripted hero props, bevelled, with lightmaps + AO baked in Cycles and exported as glTF (meshopt, compressed textures).
+- **Runtime shading:** PBR materials with the baked lightmap and AO, plus an HDRI environment for specular and reflections, so finishes (varnish, glass, metal, paper) read. One live light only where something moves (train headlight, swinging lamp).
+- **Stylization:** chunky bevelled shapes, slightly exaggerated proportions, a strong colour key per space (one key hue + one complement), painterly fog that lightens and cools with distance, light-shaft cards and dust motes.
+- **Post (one merged pass):** AgX tone mapping, a LUT grade per space, gentle bloom on windows and lamps, vignette, fine grain. High tier adds screen-space AO (N8AO) and real-time shadow for moving props.
+- **The dart:** the classic dart from its real folds, warm paper texture with fibres, crease normals, light showing through (back-lit translucency), handwriting ghosting through from the letter side.
+- **Proven on stills first (R2):** one indoor vista (library) and one outdoor vista (dawn rooftops), in the game renderer, each scored ≥ 4 on rubric lines 2-3 by fresh seats with calibration shots.
+
+## UI and story
+The story spine from v0 stays: Mina's letter to Grandma, a line of it per act in handwriting, a postmark stamp at each window ("POSTMARKED: LAUNDROMAT"). UI is paper cards and stamps in crisp DOM text. Modes: Journey (checkpoints) and Daily Route (one life, seeded hazard timing, spoiler-free share text). Save in localStorage. No accounts, ads or currencies.
 
 ## Audio
-All procedural WebAudio (no files): wind bed that follows speed, paper flaps, crumple on crash, a zone ambience per space (city hum, office air, dryer rumble, subway), and a gentle generative melody with layers that rise near hazards. Indoor spaces low-pass the outside.
+Reuse `src/audio/*` (procedural WebAudio): wind bed following speed, paper flutter on taps, crumple on crash, a zone ambience per space, generative melody layers. Indoor spaces low-pass the outside. SPEED_REF retuned to the new speeds.
 
-## Performance budget (DECISIONS: D2)
-- 60 fps target; simulation fixed at 120 Hz with interpolated rendering; zero allocations per frame.
-- Draw calls ≤ 80 typical, 120 hard cap. Triangles < 100k. Texture memory < 96 MB.
-- Pixel-ratio caps by tier: low 1.0, mid 1.5, high 2.0; drawing buffer ≤ 1.3 MP low, ≤ 2.5 MP high. Dynamic resolution in coarse steps.
-- First load < 3 MB gzipped, interactive < 3 s on 4G. WebGL context loss recovered. Low Power Mode (30 fps) detected and handled.
+## Performance (research/mobile-gpu-costs.md §16)
+- Three.js `WebGLRenderer` (WebGL2) + pmndrs `postprocessing`. Fixed 120 Hz sim, interpolated render, no per-frame allocations.
+- Tiers: **low** 30 fps, DPR 1.0, no post except tone map + grade, lightmaps half-res; **mid** 60 fps, DPR 1.5, one merged post pass; **high** 60 fps, DPR 2.0, + N8AO, shadows, full-res lightmaps. Auto step-down on sustained frame-time over budget, remembered per device.
+- Budgets (visible): draw calls ≤ 80 / 150 / 250; triangles ≤ 150k / 300k / 600k; GPU textures ≤ 200 / 320 / 500 MB.
+- Streaming: the current and next space are resident; the next loads and compiles (`compileAsync`) during the current one; older spaces are disposed. First playable load < 8 MB, time to first flight < 5 s on 4G.
+- WebGL context loss recovered; Low Power Mode handled.
+
+## Barriers as features
+| Barrier | Turned into |
+|---|---|
+| Phones can't afford real-time GI | Baked light is the look: each space is a lit diorama at a fixed time of day, and the day moves across the acts. |
+| Loading big spaces | Each window is a loading door: the letter glides through a short lit frame while the next space streams in. |
+| Thin obstacles are hard to see at speed | Light leads the eye: warm safe air, rimmed dark hazards, glowing windows. |
+| Nausea in first-person | The letter flies level like a real dart; reduce-motion toggle; no FOV pulses. |
+| Thumb hides the screen | Landscape two-thumb taps at the edges; the action is in the centre. |
+| Procedural boxes looked cheap | Scanned materials + Blender-baked light + hero props. |
 
 ## Definition of done
-Every entry in `features.json` passes with evidence, the review panel scores every rubric line ≥ 4/5 (`docs/RUBRIC.md`), the perf script holds p95 frame time ≤ 16.7 ms at 4× CPU throttle on the mid tier, the bots prove every chunk fair, and the game is live on GitHub Pages.
+Every `features.json` entry passes with evidence; the build council scores every `docs/RUBRIC.md` line ≥ 4 (brief keeper has veto); perf measured within the tier budgets (p95 frame time, draw calls, memory) on the mid tier with 4x CPU throttle; bots prove every segment fair; live on GitHub Pages.

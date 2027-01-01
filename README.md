@@ -17,6 +17,8 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 | 1 (setup, research, core) | 2027-01-01 | 2 → 4 (+ two Sonnet workers still running) | ~2 % |
 | 2 (side-view M1, then restart) | 2027-01-01 | 6 → 7 | ~5 % |
 
+**Chain sessions (Doug, 2027-01-01, session 3):** don't rely on the 3-hourly `paper-route-resume` schedule to start the next session. At every hand-off: commit + push START HERE, delete `.tmp/lock`, then start the successor at once (`start_session` if the session has it; otherwise `run_scheduled_task paper-route-resume`). If that is refused or needs approval, send Doug a push saying exactly what to click ("Paper Route: open Scheduled > Paper Route resume > Run now"). The schedule stays only as a fallback. If the 5-hour window is above 85 %, don't chain: the schedule picks it up after the reset.
+
 **Lock:** before working, read `.tmp/lock` (ISO time). If it is newer than 100 minutes, another session is working: stop at once. Otherwise write the current time there and refresh it at every commit. Delete it when you end.
 
 **RESTART (2027-01-01, session 2): the side-view build is superseded. Read `docs/BRIEF.md` first (Doug's words, verbatim; they win over every other doc), then DECISIONS D10.** Doug pointed out two misses: (1) he asked for a **1p = first-person** game (he flies *as* the letter, steering left/right and up/down through a 3D city), and session 1 built a side-scroller; (2) the look is "miles away from AAA… less textural than South Park paper cutouts". The old build is tagged `v0-sideview`. SPEC.md and ARCHITECTURE.md carry a SUPERSEDED banner and must be rewritten. features.json describes the old game: rewrite it too (keep the ids that still apply).
