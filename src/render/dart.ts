@@ -138,6 +138,9 @@ export class Dart {
     this.root.rotation.set(0.07, 0, 0);
   }
 
+  /** Keep the tail just under the frame edge at any field of view (portrait is much taller). */
+  frame(fovDeg: number) { this.root.position.y = -0.227 * Math.tan((fovDeg * Math.PI) / 360); }
+
   setSpace(d: SpaceData) {
     if (d.keyDir) this.mat.uniforms.keyFrom.value.fromArray(d.keyDir).negate().normalize();
     if (d.palette) this.mat.uniforms.keyCol.value.set(d.palette.key);

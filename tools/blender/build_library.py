@@ -382,6 +382,8 @@ def bounce(loc, w, h, power, color=(1.0, 0.72, 0.46), aim=(0, 0, 1)):
 for y, *_ in WINS:
     bounce((0.9, y - 3.0, 0.03), 2.6, 2.6, 130)
 bounce((0, (A1 + B1) / 2, HH - 1.6), 9, 22, 420, (0.72, 0.86, 1.0), (0, 0, -1))
+bounce((0, 7.0, 0.03), 1.6, 2.4, 45)     # lifts the underside of the fallen atlas out of black
+bounce((0, 53.6, 0.03), 1.6, 2.0, 35)
 bounce((-1.2, 69.5, 0.03), 3, 4, 170)
 bounce((0, 69.5, BH - 0.3), 5, 5, 160, (0.72, 0.86, 1.0), (0, 0, -1))
 w = bpy.data.worlds.new('world')

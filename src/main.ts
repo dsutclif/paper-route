@@ -202,6 +202,7 @@ async function play() {
     bank += (THREE.MathUtils.clamp(st.vx * 0.075, -0.105, 0.105) * calm - bank) * kb;
     pitch += (THREE.MathUtils.clamp(st.vy * 0.03, -0.085, 0.06) * calm * (mode === 'fly' ? 1 : 0) - pitch) * kb;
     camera.rotation.set(ahead.slope * 0.5 + pitch, ahead.yaw, -bank - sink * 1.2, 'YXZ');
+    dart.frame(camera.fov);
     dart.light(g.space.data, s, dt);
     dart.pose(st.vx * 0.32, mode === 'fly' ? st.vy * 0.1 - pitch : 0, mode === 'fly' ? 1 : 0.2, dt, mode === 'dead');
     fade = Math.max(0, fade - dt * 3);
