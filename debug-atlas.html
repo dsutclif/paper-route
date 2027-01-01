@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>atlas debug</title>
+<style>html,body{margin:0;background:#202020}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { showAtlas } from './src/debug/atlas.ts';
+window.__texgenProfile = new URLSearchParams(location.search).has('prof');
+window.__texgenTrivial = new URLSearchParams(location.search).has('triv');
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+showAtlas(renderer);
+window.__ready = true;
+</script></body></html>
