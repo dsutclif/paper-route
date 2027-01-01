@@ -1,3 +1,5 @@
+> **SUPERSEDED 2027-01-01 (session 2).** This describes the side-view build (tag `v0-sideview`), which misread Doug's brief. Read `docs/BRIEF.md` and README START HERE. Rewrite this file for the first-person restart; keep only what START HERE lists as reusable.
+
 # Architecture (decided in session 1; change only with a DECISIONS entry)
 
 ## Scale and camera
