@@ -28,11 +28,20 @@ Play: https://dsutclif.github.io/paper-route/ (once deployed) · Board: https://
 4. **Research gap to fill first** (`docs/research/first-person-and-look.md`; parallel Sonnet researchers with lean briefs): first-person flying/runner games and how they keep obstacles readable at speed on phones; paper-plane first-person games; which web 3D showcase projects read as beautiful and exactly how they get it (asset pipeline, lighting, post); mobile GPU cost of each technique in point 3, and tier settings.
 5. **Process fixes:** the new plan/spec opens with "How I read the brief", quoting BRIEF.md line by line. Every milestone closes with a check against BRIEF.md. Send Doug a one-line push when each milestone ships (scheduled task rule; session 2 forgot it for M1). Deploy to GitHub Pages at the first playable milestone, not the last, and push Doug the link. Any change to what Doug agreed (as D4 was) goes at the top of START HERE and in that milestone's push.
 
+6. **Planning council before anything is frozen** (Doug asked "are you using the right perspectives?"; the answer was no). The old panel only judged finished builds, and both misses happened in planning. R1 runs a planning council on the draft SPEC/ARCHITECTURE *before* committing them: fresh Sonnet seats, each with a lean brief and BRIEF.md attached, each scoring alone, then one challenge round on disagreements only. The seats are:
+   - **Brief keeper:** checks every plan line and decision against BRIEF.md word by word and lists anything missing, reinterpreted or contradicted. It can veto; every milestone review includes it.
+   - **Technical artist / real-time rendering lead:** the asset pipeline, lighting and post effects, and whether the plan can reach the look bar on phones.
+   - **First-person level designer:** obstacle readability at speed, sightlines, windows as frames and payoffs, pacing.
+   - **Motion comfort and accessibility:** FOV, camera roll, speed effects, nausea risk, a comfort option, one-thumb reach.
+   - **Pre-mortem red team:** "a week from now Doug is unhappy: why?"
+   - **Showcase scout:** finds 3-5 web 3D projects that the press calls beautiful and turns them into concrete look targets, described in words.
+   The build reviews keep the old seats (art director, game feel, mobile perf, first-time player) and add the brief keeper and motion comfort seats. Update docs/RUBRIC.md with these seats and a "brief fidelity" line (must be ≥ 4).
+
 **Reusable from v0** (keep the files, adapt them): `src/audio/*` (procedural audio, zones, events; SPEED_REF to retune), the story spine (7 acts, dawn→night, letter lines, postmarks), `docs/RUBRIC.md` + the council process, the fixed-step loop and input buffer ideas in `src/main.ts` / `src/sim/tuning.ts`, the tool patterns (`tools/shot.mjs`, `tools/sheet.mjs` contact sheets, `tools/smoke.mjs`), and the dart fold geometry in `src/render/planeMesh.ts`. Drop: side-view sim/collision, camera, builder, stage, chunk.
 
 **New milestones:** R1 research gap + new SPEC/ARCHITECTURE/features.json (Opus) → R2 look slice, council ≥ 4 on both stills → R3 first playable (one outdoor + one indoor space, first-person flight, phone-smooth), deployed to Pages, push Doug the link → R4 all seven acts + bots → R5 UI, story, audio, modes → R6 perf tiers, polish, final council.
 
-**Next step (session 3, fresh, Opus):** read BRIEF.md → this section → D10. Then R1: run the research gap with 3-4 Sonnet researchers, write the new SPEC.md ("How I read the brief" first), ARCHITECTURE.md and features.json, commit, then start R2. Don't ask Doug: the reading of "1p" and the look bar are settled in BRIEF.md.
+**Next step (session 3, fresh, Opus):** read BRIEF.md → this section → D10. Then R1: run the research gap with 3-4 Sonnet researchers, draft the new SPEC.md ("How I read the brief" first), ARCHITECTURE.md and features.json, run the planning council (point 6) and fold in its findings, commit, then start R2. Doug said on 2027-01-01 "you are alone again till you are done": no questions to him; decide from BRIEF.md, record decisions, push him at milestones. Don't ask Doug: the reading of "1p" and the look bar are settled in BRIEF.md.
 
 **History:** session 1 = research, side-view spec, texture atlas, audio. Session 2 = side-view M1 (playable, tag `v0-sideview`), then this restart.
 
