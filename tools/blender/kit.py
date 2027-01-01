@@ -158,8 +158,10 @@ class BookMesh:
                 else:
                     self.flat(q, c, PLAIN, n=n)
         x0, x1, y0, y1 = -L / 2, L / 2, -W / 2, W / 2
-        box(x0, x1, y0, y1, -T_ / 2, -T_ / 2 + cv, col, PLAIN)
-        box(x0, x1, y0, y1, T_ / 2 - cv, T_ / 2, col, PLAIN)
+        # boards stop short of the spine block: coincident faces bake black when the book lies exactly square
+        b0, b1 = (y0 + cv + 0.001, y1) if s < 0 else (y0, y1 - cv - 0.001)
+        box(x0, x1, b0, b1, -T_ / 2, -T_ / 2 + cv, col, PLAIN)
+        box(x0, x1, b0, b1, T_ / 2 - cv, T_ / 2, col, PLAIN)
         if s < 0:
             box(x0, x1, y0, y0 + cv, -T_ / 2, T_ / 2, col, design)
         else:
