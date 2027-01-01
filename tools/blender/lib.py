@@ -208,12 +208,17 @@ def import_gltf(path, loc=(0, 0, 0), rot_z=0.0, scale=1.0):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    # place the whole import with one parent empty: roots keep their own offsets (a set of 20 book roots
+    # must not all be moved onto the same spot)
     roots = [o for o in new if o.parent is None]
+    pivot = bpy.data.objects.new(os.path.basename(path) + '_pivot', None)
+    bpy.context.scene.collection.objects.link(pivot)
+    pivot.location = Vector(loc)
+    pivot.rotation_euler = (0, 0, rot_z)
+    pivot.scale = (scale,) * 3
     for r in roots:
-        r.location = Vector(loc)
-        r.rotation_mode = 'XYZ'
-        r.rotation_euler = (0, 0, rot_z)
-        r.scale = (scale,) * 3
+        r.parent = pivot
+    bpy.context.view_layer.update()
     return [o for o in new if o.type == 'MESH']
 
 

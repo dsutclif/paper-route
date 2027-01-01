@@ -200,6 +200,42 @@ for yw, sgn in ((0.0, 1), (L, -1)):
 panel = lib.boxes('wainscot', wain, tile=1.0, bevel=0.008)
 lib.assign(panel, oak)
 static.append(panel)
+# ---- reading corner at the far end (seen from the window cam): oak table, Poly Haven lamp + encyclopedia set,
+# Props are decimated (encyclopedia 67k -> ~13k tris) and baked with the room.
+import bpy
+
+
+def prop(mid, loc, rot_z=0.0, ratio=1.0, name=None):
+    obs = lib.import_gltf(os.path.join(lib.RAW, 'model', mid, mid + '_1k.gltf'), loc=loc, rot_z=rot_z)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    if len(obs) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    if ratio < 1.0:
+        d = ob.modifiers.new('dec', 'DECIMATE')
+        d.ratio = ratio
+    ob.name = name or mid
+    return ob
+
+
+TX, TY, TZ = -2.7, 24.1, 0.76
+table = [((1.7, 0.85, 0.05), (TX, TY, TZ - 0.025))]
+table += [((0.06, 0.06, TZ - 0.05), (TX + dx, TY + dy, (TZ - 0.05) / 2)) for dx in (-0.78, 0.78) for dy in (-0.36, 0.36)]
+table += [((1.5, 0.03, 0.08), (TX, TY + dy, TZ - 0.09)) for dy in (-0.38, 0.38)]  # aprons
+rt = lib.boxes('reading_table', table, tile=1.0, bevel=0.006)
+lib.assign(rt, oak)
+lamp = prop('desk_lamp_arm_01', (TX + 0.55, TY + 0.15, TZ), rot_z=math.radians(200), ratio=0.4)
+ency = prop('book_encyclopedia_set_01', (TX - 0.05, TY + 0.1, TZ), rot_z=math.radians(12), ratio=0.2)
+
+lib.point((TX + 0.35, TY + 0.05, TZ + 0.45), power=18, color=(1.0, 0.68, 0.38), radius=0.04)  # the lamp's pool
+static += [rt, lamp, ency]
+
 lib.sun((66, 0, 188), strength=9.0, color=(1.0, 0.78, 0.52), angle_deg=1.5)
 lib.world_hdri(os.path.join(lib.RAW, 'hdri', 'kiara_1_dawn', 'kiara_1_dawn_2k.hdr'), strength=0.5)
 # sky card beyond the window (unlit glow, not baked)
@@ -217,6 +253,7 @@ cams = [
     {'name': 'atlas', 'pos': [0.2, 5.0, 1.15], 'look': [0.1, 9, 1.3]},
     {'name': 'books_close', 'pos': [-1.0, 9.0, 1.5], 'look': [-1.6, 10.2, 1.3]},
     {'name': 'window', 'pos': [0, 17.5, 1.7], 'look': [0, 26, 2.2]},
+    {'name': 'corner', 'pos': [-0.4, 21.6, 1.55], 'look': [-2.6, 24.6, 0.9]},
 ]
 cams3 = [{'name': c['name'], 'pos': lib._to_three(c['pos']), 'look': lib._to_three(c['look'])} for c in cams]
 lib.export_space('library', static + [books, bulbs, sky], colliders, rail, extra={
