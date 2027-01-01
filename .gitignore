@@ -4,3 +4,4 @@ dist
 .tmp
 shots
 assets/raw
+assets/build

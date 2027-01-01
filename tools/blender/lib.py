@@ -1,0 +1,360 @@
+"""Shared space builder for Paper Route (run inside Blender: blender -b -P build_<space>.py).
+
+Pipeline: scripted shell + props with real-scale box UVs -> CC0 PBR materials (Poly Haven) ->
+bevel + weighted normal -> UV2 lightmap atlas weighted by distance to the rail ->
+Cycles diffuse-irradiance bake (direct+indirect, no albedo), denoised -> GLB + lightmap PNG +
+space JSON (rail, colliders, lightmap scale). Blender Z-up is converted to three.js Y-up.
+"""
+import bpy, bmesh, json, math, os, time
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+RAW = os.path.join(ROOT, 'assets', 'raw')
+OUT = os.path.join(ROOT, 'assets', 'build')
+LM_UV = 'UV2'
+_t0 = time.time()
+
+
+def log(*a):
+    print(f'[lib {time.time() - _t0:6.1f}s]', *a, flush=True)
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.unit_settings.system = 'METRIC'
+    return sc
+
+
+# ---------- geometry ----------
+def box(name, size, loc, rot_z=0.0, tile=1.0, bevel=0.01, inward=False, coll=None):
+    """Axis box (size x,y,z in m) with world-scale box-projected UVs (tile = m per texture repeat)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    if inward:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    (coll or bpy.context.scene.collection).objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = (0, 0, rot_z)
+    box_uv(ob, tile)
+    if bevel and not inward:
+        add_bevel(ob, bevel)
+    return ob
+
+
+def box_uv(ob, tile=1.0):
+    """Project each face along its dominant axis in object space, scaled so 1 repeat = tile metres."""
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for l in f.loops:
+            co = l.vert.co
+            u, v = [(co.y, co.z), (co.x, co.z), (co.x, co.y)][ax]
+            l[uv].uv = (u / tile, v / tile)
+    bm.to_mesh(me)
+    bm.free()
+
+
+def add_bevel(ob, width=0.01, segments=2):
+    m = ob.modifiers.new('bevel', 'BEVEL')
+    m.width = width
+    m.segments = segments
+    m.limit_method = 'ANGLE'
+    m.harden_normals = True
+    w = ob.modifiers.new('wn', 'WEIGHTED_NORMAL')
+    w.keep_sharp = True
+
+
+def import_gltf(path, loc=(0, 0, 0), rot_z=0.0, scale=1.0):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    roots = [o for o in new if o.parent is None]
+    for r in roots:
+        r.location = Vector(loc)
+        r.rotation_mode = 'XYZ'
+        r.rotation_euler = (0, 0, rot_z)
+        r.scale = (scale,) * 3
+    return [o for o in new if o.type == 'MESH']
+
+
+# ---------- materials ----------
+_mats = {}
+
+
+def ph_material(tex_id, tint=None, rough_mul=1.0):
+    """Poly Haven texture set (diff / nor_gl / arm, 2k jpg) as a glTF-exportable Principled material."""
+    key = (tex_id, tint, rough_mul)
+    if key in _mats:
+        return _mats[key]
+    d = os.path.join(RAW, 'texture', tex_id)
+    files = os.listdir(d)
+    pick = lambda tag: next((os.path.join(d, f) for f in files if tag in f and f.endswith('.jpg')), None)
+    m = bpy.data.materials.new(tex_id)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes['Principled BSDF']
+
+    def img(path, noncolor):
+        n = nt.nodes.new('ShaderNodeTexImage')
+        n.image = bpy.data.images.load(path, check_existing=True)
+        if noncolor:
+            n.image.colorspace_settings.name = 'Non-Color'
+        return n
+
+    diff = pick('_diff_') or pick('_Color')
+    if diff:
+        n = img(diff, False)
+        if tint:
+            mix = nt.nodes.new('ShaderNodeMix')
+            mix.data_type = 'RGBA'
+            mix.blend_type = 'MULTIPLY'
+            mix.inputs['Factor'].default_value = 1.0
+            mix.inputs['B'].default_value = (*tint, 1)
+            nt.links.new(n.outputs['Color'], mix.inputs['A'])
+            nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+        else:
+            nt.links.new(n.outputs['Color'], bsdf.inputs['Base Color'])
+    arm = pick('_arm_')
+    if arm:
+        n = img(arm, True)
+        sep = nt.nodes.new('ShaderNodeSeparateColor')
+        nt.links.new(n.outputs['Color'], sep.inputs['Color'])
+        nt.links.new(sep.outputs['Green'], bsdf.inputs['Roughness'])
+        nt.links.new(sep.outputs['Blue'], bsdf.inputs['Metallic'])
+    nor = pick('_nor_gl_')
+    if nor:
+        n = img(nor, True)
+        nm = nt.nodes.new('ShaderNodeNormalMap')
+        nt.links.new(n.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    _mats[key] = m
+    return m
+
+
+def flat_material(name, color, rough=0.6, metal=0.0, emit=None, emit_strength=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*color, 1)
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    if emit:
+        b.inputs['Emission Color'].default_value = (*emit, 1)
+        b.inputs['Emission Strength'].default_value = emit_strength
+    return m
+
+
+def assign(ob, mat):
+    ob.data.materials.clear()
+    ob.data.materials.append(mat)
+
+
+# ---------- lights ----------
+def sun(direction_deg=(50, 0, 30), strength=4.0, color=(1.0, 0.85, 0.65), angle_deg=2.0):
+    d = bpy.data.lights.new('sun', 'SUN')
+    d.energy = strength
+    d.color = color
+    d.angle = math.radians(angle_deg)
+    o = bpy.data.objects.new('sun', d)
+    bpy.context.scene.collection.objects.link(o)
+    o.rotation_euler = [math.radians(a) for a in direction_deg]
+    return o
+
+
+def point(loc, power=60.0, color=(1.0, 0.7, 0.4), radius=0.05):
+    d = bpy.data.lights.new('lamp', 'POINT')
+    d.energy = power
+    d.color = color
+    d.shadow_soft_size = radius
+    o = bpy.data.objects.new('lamp', d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    return o
+
+
+def world_hdri(path, strength=0.6):
+    w = bpy.data.worlds.new('world')
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    env = nt.nodes.new('ShaderNodeTexEnvironment')
+    env.image = bpy.data.images.load(path, check_existing=True)
+    bg = nt.nodes['Background']
+    bg.inputs['Strength'].default_value = strength
+    nt.links.new(env.outputs['Color'], bg.inputs['Color'])
+
+
+# ---------- bake ----------
+def _rail_dist(p, rail):
+    """Distance from point p to the polyline rail (list of Vectors)."""
+    best = 1e9
+    for a, b in zip(rail, rail[1:]):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
+        best = min(best, (a + ab * t - p).length)
+    return best
+
+
+def setup_cycles(samples=32, device='AUTO'):
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 4
+    sc.cycles.sample_clamp_indirect = 4.0
+    used = 'CPU'
+    try:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
+            try:
+                prefs.compute_device_type = t
+            except TypeError:
+                continue
+            prefs.get_devices()
+            devs = [d for d in prefs.devices if d.type == t]
+            if devs:
+                for d in prefs.devices:
+                    d.use = d.type == t
+                sc.cycles.device = 'GPU'
+                used = f'GPU {t}: ' + ', '.join(d.name for d in devs)
+                break
+    except Exception as e:  # noqa: BLE001 - report and fall back to CPU
+        log('GPU probe failed, CPU bake:', e)
+    if used == 'CPU':
+        sc.cycles.device = 'CPU'
+    log('cycles device', used)
+    return used
+
+
+def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0, dens_far=40.0, samples=32, margin=4):
+    """UV2 atlas for all static objects (texel density weighted by distance to rail), bake diffuse irradiance.
+    Returns (png path, scale) where lightmap texel value * scale = irradiance."""
+    rail = [Vector(p) for p in rail]
+    sc = bpy.context.scene
+    # apply modifiers so UV2 covers the bevels
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in objects:
+        if o.modifiers:
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            o.modifiers.clear()
+            o.data = me
+    # per-object smart UV2, pre-scaled by wanted density, then one shared pack
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:
+        me = o.data
+        if LM_UV not in me.uv_layers:
+            me.uv_layers.new(name=LM_UV)
+        me.uv_layers.active = me.uv_layers[LM_UV]
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, scale_to_bounds=False, correct_aspect=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in objects:
+        # world-space area vs uv area -> scale UVs to metres * density weight
+        me = o.data
+        mw = o.matrix_world
+        centre = mw @ (sum((v.co for v in me.vertices), Vector()) / max(len(me.vertices), 1))
+        dens = dens_near if _rail_dist(centre, rail) <= near else dens_far
+        a3 = sum(p.area for p in me.polygons) * (mw.to_scale()[0] * mw.to_scale()[1])
+        uvl = me.uv_layers[LM_UV].data
+        a2 = 0.0
+        for p in me.polygons:
+            pts = [uvl[i].uv for i in p.loop_indices]
+            for i in range(1, len(pts) - 1):
+                a2 += abs((pts[i] - pts[0]).cross(pts[i + 1] - pts[0])) / 2
+        k = math.sqrt(a3 / max(a2, 1e-9)) * dens
+        for l in uvl:
+            l.uv *= k
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, scale=True, margin=margin / size)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # UV1 stays the render layer for textures
+    for o in objects:
+        o.data.uv_layers['UVMap'].active_render = True
+        o.data.uv_layers.active = o.data.uv_layers[LM_UV]
+
+    img = bpy.data.images.new(f'{space_id}_lm', size, size, float_buffer=True)
+    nodes = []
+    for o in objects:
+        for slot in o.material_slots:
+            nt = slot.material.node_tree
+            n = nt.nodes.get('lm_bake') or nt.nodes.new('ShaderNodeTexImage')
+            n.name = 'lm_bake'
+            n.image = img
+            nt.nodes.active = n
+            nodes.append((nt, n))
+    setup_cycles(samples)
+    sc.render.bake.use_pass_direct = True
+    sc.render.bake.use_pass_indirect = True
+    sc.render.bake.use_pass_color = False
+    sc.render.bake.margin = margin
+    sc.render.bake.target = 'IMAGE_TEXTURES'
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    t = time.time()
+    bpy.ops.object.bake(type='DIFFUSE', uv_layer=LM_UV)
+    bake_s = time.time() - t
+    log(f'bake {space_id}: {len(objects)} objects, {size}px, {samples} spp in {bake_s:.1f}s')
+    for nt, n in nodes:
+        nt.nodes.remove(n)
+    # scale so the 99.5th percentile maps to 1.0 in the 8-bit sRGB PNG
+    px = list(img.pixels)
+    lum = sorted(max(px[i], px[i + 1], px[i + 2]) for i in range(0, len(px), 4))
+    p995 = max(lum[int(len(lum) * 0.995)], 1e-4)
+    inv = 1.0 / p995
+    img.pixels = [v * inv if (i % 4) != 3 else 1.0 for i, v in enumerate(px)]
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, f'{space_id}_lm.png')
+    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = 0
+    sc.view_settings.gamma = 1
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_depth = '8'
+    img.save_render(path, scene=sc)
+    log('lightmap', path, 'scale', round(p995, 4))
+    return path, p995, bake_s
+
+
+# ---------- export ----------
+def _to_three(v):
+    return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
+
+
+def export_space(space_id, visual, colliders, rail, extra=None):
+    os.makedirs(OUT, exist_ok=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in visual:
+        o.select_set(True)
+    glb = os.path.join(OUT, f'{space_id}.glb')
+    bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_apply=True,
+                              export_texcoords=True, export_normals=True, export_extras=True)
+    cols = []
+    for c in colliders:
+        q = c.matrix_world.to_quaternion()
+        cols.append({'name': c.name, 'kind': c.get('collider', 'box'),
+                     'pos': _to_three(c.matrix_world.translation),
+                     'quat': [round(q.x, 5), round(q.z, 5), round(-q.y, 5), round(q.w, 5)],
+                     'size': [round(c.dimensions.x, 4), round(c.dimensions.z, 4), round(c.dimensions.y, 4)]})
+    data = {'id': space_id, 'rail': [_to_three(p) for p in rail], 'colliders': cols}
+    data.update(extra or {})
+    with open(os.path.join(OUT, f'{space_id}.json'), 'w') as f:
+        json.dump(data, f, indent=1)
+    log('exported', glb, f'{os.path.getsize(glb) / 1e6:.2f} MB', len(cols), 'colliders')
+    return glb
