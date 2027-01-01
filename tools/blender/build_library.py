@@ -311,10 +311,35 @@ def prop(mid, loc, rot_z=0.0, ratio=1.0):
 
 for cx, y, r in ((-2.6, 29.4, 80), (-2.55, 32.0, 100), (-4.6, 31.0, -85), (2.4, 38.2, -95), (4.5, 40.4, 88)):
     prop('painted_wooden_chair_01', (cx, y, 0), math.radians(r), 0.35)
+# the hall clock over the far arch: the landmark the whole room points at
+cz = 6.0
+add(kit.disc('clock_rim', 1.0, 0.16, (0, B1 - 0.25, cz)), oak, 1.2)
+add(kit.disc('clock_face', 0.86, 0.02, (0, B1 - 0.41, cz)), lib.flat_material('clock_face', (0.66, 0.57, 0.41), rough=0.5), 1.2)
+marks = []
+for i in range(12):
+    a = math.pi * i / 6
+    m = lib.box('mk', (0.05 if i % 3 else 0.085, 0.012, 0.17), (0, 0, 0), bevel=0)
+    m.data.transform(Matrix.Translation((0.7 * math.sin(a), B1 - 0.437, cz + 0.7 * math.cos(a))) @ Matrix.Rotation(a, 4, 'Y'))
+    marks.append(m)
+for ln, wd, a in ((0.42, 0.06, 2.72), (0.62, 0.04, 0.9)):   # twenty to six
+    m = lib.box('hand', (wd, 0.012, ln), (0, 0, 0), bevel=0)
+    m.data.transform(Matrix.Translation((0, B1 - 0.45, cz)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((0, 0, ln / 2 - 0.06)))
+    marks.append(m)
+dress(kit.join(marks, 'clock_marks'), iron)
+for i, (x, z, pw, ph) in enumerate(((-5.2, 5.0, 1.3, 1.7), (4.9, 4.9, 1.5, 1.9), (-3.0, 5.4, 0.9, 1.1))):
+    kit.stamp_picture(add, pw, ph, (x, B1 - 0.26, z), '-y', oak, 40 + i, f'h{i}')
+for i, (s, y, z, pw, ph) in enumerate(((-1, 68.4, 2.7, 1.3, 1.7), (-1, 70.9, 2.5, 0.9, 1.2), (1, 68.2, 2.8, 1.5, 1.2))):
+    kit.stamp_picture(add, pw, ph, (s * (BW - 0.005), y, z), '+x' if s < 0 else '-x', oak, 50 + i, f'b{i}')
+for x, y, sd, top in ((-3.3, 72.6, 31, 1.1), (-2.7, 73.0, 32, 0.5), (3.5, 67.4, 33, 0.8), (-6.2, 48.6, 34, 1.3), (5.9, 27.0, 35, 0.9)):
+    r, z = random.Random(sd), 0
+    while z < top:
+        t = r.uniform(0.05, 0.11)
+        ob.tome((r.uniform(0.4, 0.55), r.uniform(0.3, 0.4), t), (x + r.uniform(-0.04, 0.04), y, z + t / 2), r.uniform(-0.3, 0.3), r.choice(BOOKS), r.randrange(12))
+        z += t
 # standing globe in the window bay, a landmark beside the exit
 gx, gy = 2.7, 70.6
 add(kit.lathe('globe_stand', [(0.0, 0.0), (0.32, 0.0), (0.3, 0.05), (0.07, 0.12), (0.05, 0.5), (0.09, 0.62), (0.0, 0.64)], (gx, gy, 0), 18), oak)
-add(kit.lathe('globe', [(0.42 * math.cos(math.radians(a)), 0.42 * math.sin(math.radians(a))) for a in range(-90, 91, 15)], (gx, gy, 1.1), 24), lib.flat_material('globe_map', (0.30, 0.34, 0.25), rough=0.35))
+add(kit.lathe('globe', [(0.42 * math.cos(math.radians(a)), 0.42 * math.sin(math.radians(a))) for a in range(-90, 91, 15)], (gx, gy, 1.1), 24), lib.flat_material('globe_map', (0.15, 0.24, 0.22), rough=0.35))
 dress(kit.lathe('globe_ring', [(0.45, -0.02), (0.5, -0.02), (0.5, 0.02), (0.45, 0.02), (0.45, -0.02)], (gx, gy, 1.1), 28), brass)
 col('globe', (0.9, 0.9, 1.5), (gx, gy, 0.75))
 for y in (3.5, 12.0, 19.0, 52.5, 58.5, 64.0):   # canyon pendants
@@ -330,7 +355,7 @@ so.rotation_mode = 'QUATERNION'
 so.rotation_quaternion = Vector(SUN).to_track_quat('-Z', 'Y')
 
 
-def skyfill(loc, aim, w, h, power=420):
+def skyfill(loc, aim, w, h, power=1500):
     a = bpy.data.lights.new('skyfill', 'AREA')
     a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', w, h, power, (0.62, 0.82, 1.0)
     o = bpy.data.objects.new('skyfill', a)
@@ -341,7 +366,24 @@ def skyfill(loc, aim, w, h, power=420):
 
 for y, w, h, z in WINS:
     skyfill((HW + 0.6, y, z + h / 2), (-1, 0, 0), w, h)
-skyfill((0, L + 0.8, EW[2] + 2.1), (0, -1, 0), EW[0], EW[1])
+skyfill((0, L + 0.8, EW[2] + 2.1), (0, -1, 0), EW[0], EW[1], 1900)
+
+
+def bounce(loc, w, h, power, color=(1.0, 0.72, 0.46), aim=(0, 0, 1)):
+    """Soft fill standing in for the many light bounces a 4-bounce bake drops."""
+    a = bpy.data.lights.new('bounce', 'AREA')
+    a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', w, h, power, color
+    o = bpy.data.objects.new('bounce', a)
+    bpy.context.scene.collection.objects.link(o)
+    o.location, o.rotation_mode = loc, 'QUATERNION'
+    o.rotation_quaternion = Vector(aim).to_track_quat('-Z', 'Y')
+
+
+for y, *_ in WINS:
+    bounce((0.9, y - 3.0, 0.03), 2.6, 2.6, 130)
+bounce((0, (A1 + B1) / 2, HH - 1.6), 9, 22, 420, (0.72, 0.86, 1.0), (0, 0, -1))
+bounce((-1.2, 69.5, 0.03), 3, 4, 170)
+bounce((0, 69.5, BH - 0.3), 5, 5, 160, (0.72, 0.86, 1.0), (0, 0, -1))
 w = bpy.data.worlds.new('world')
 bpy.context.scene.world = w
 w.use_nodes = True

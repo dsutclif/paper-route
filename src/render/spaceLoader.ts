@@ -52,7 +52,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
     const src = m.material as THREE.MeshStandardMaterial;
     if (name.includes('sky_')) { // painted evening city, world-planar so the two cards share one panorama
       const sky = new THREE.MeshBasicMaterial({ map: skyTexture(data.sky ?? 'evening'), fog: false });
-      sky.color.setScalar(2.2);
+      sky.color.setScalar(1.5);
       planarUV(m.geometry);
       m.material = sky; owned.add(sky); owned.add(src);
       return;

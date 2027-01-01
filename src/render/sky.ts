@@ -6,7 +6,7 @@ interface Look { sky: [number, string][]; sun: [number, number, string]; layers:
 const LOOKS: Record<string, Look> = {
   evening: {
     sky: [[0, '#5f86a8'], [0.35, '#c9a88c'], [0.62, '#f4b06a'], [0.8, '#f7c98a']], sun: [0.62, 0.6, 'rgba(255,236,190,0.95)'],
-    layers: [['#c98f6a', 0.34, 0.13], ['#8f6558', 0.25, 0.16], ['#4d3c42', 0.13, 0.17]], lit: '#ffd58a', litChance: 0.16,
+    layers: [['#d39a72', 0.56, 0.16], ['#9a6c5c', 0.44, 0.2], ['#4d3c42', 0.27, 0.2]], lit: '#ffd58a', litChance: 0.16,
   },
   night: {
     sky: [[0, '#0b1230'], [0.5, '#1d2a55'], [0.8, '#3d4778']], sun: [0.3, 0.25, 'rgba(230,235,255,0.5)'],

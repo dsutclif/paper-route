@@ -28,6 +28,9 @@ const outDir = path.join(ROOT, 'public/spaces');
 fs.mkdirSync(outDir, { recursive: true });
 
 await MeshoptEncoder.ready;
+// Basis and gltf-transform narrate every mip level; keep only our own lines and errors
+const say = console.log.bind(console);
+console.log = console.info = console.debug = console.warn = () => {};
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
   'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder,
 });
@@ -72,5 +75,5 @@ if (json.lightmap) json.lightmap = lmName;
 fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(json));
 const dl = (fs.statSync(dst).size + (lmMB ? fs.statSync(path.join(outDir, lmName)).size : 0)) / 1e6;
 const gate = { dl: 25, tex: 128, tris: 350000 };
-console.log(`${id}: download ${dl.toFixed(2)} MB (gate ${gate.dl}), triangles ${Math.round(tris)} (gate ${gate.tris}), decoded textures ${(texMB + lmMB).toFixed(1)} MB (gate ${gate.tex})`);
+say(`${id}: download ${dl.toFixed(2)} MB (gate ${gate.dl}), triangles ${Math.round(tris)} (gate ${gate.tris}), decoded textures ${(texMB + lmMB).toFixed(1)} MB (gate ${gate.tex})`);
 if (dl > gate.dl || tris > gate.tris || texMB + lmMB > gate.tex) { console.error('SIZE GATE FAILED'); process.exitCode = 1; }

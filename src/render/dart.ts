@@ -27,7 +27,7 @@ function paperTexture(): THREE.CanvasTexture {
     g.lineWidth = 0.6 + rnd() * 0.6;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke();
   }
-  g.fillStyle = 'rgba(38,52,105,0.2)'; // Mina's handwriting ghosting through from the inside
+  g.fillStyle = 'rgba(38,52,105,0.42)'; // Mina's handwriting ghosting through from the inside
   g.font = 'italic 30px "Segoe Script", "Bradley Hand", "Snell Roundhand", cursive';
   const lines = ['Dear Grandma,', 'it is windy here today and', 'I thought the quickest way', 'to reach you might be to', 'fold this up and let it go.', 'I hope it finds your window.', 'We planted the beans. They', 'are taller than the cat now.', 'Write back soon,', 'Mina'];
   g.save(); g.translate(w, 0); g.scale(-1, 1); // mirrored: seen through the sheet
@@ -41,9 +41,9 @@ function paperTexture(): THREE.CanvasTexture {
 const vert = /* glsl */ `
 attribute float layer; attribute vec2 edge;
 uniform float flex; uniform float flutter;
-varying vec2 vUv; varying vec3 vN; varying float vLayer; varying vec2 vEdge; varying vec3 vV;
+varying vec2 vUv; varying vec3 vN; varying float vLayer; varying vec2 vEdge; varying vec3 vV; varying vec3 vP;
 void main() {
-  vUv = uv; vLayer = layer; vEdge = edge;
+  vP = position; vUv = uv; vLayer = layer; vEdge = edge;
   vec3 p = position;
   float span = abs(p.x) / ${DART.halfSpan.toFixed(3)};
   float back = smoothstep(-0.14, 0.14, p.z);
@@ -55,7 +55,7 @@ void main() {
 }`;
 const frag = /* glsl */ `
 uniform sampler2D map; uniform vec3 cube[6]; uniform float gain; uniform vec3 keyFrom; uniform vec3 keyCol;
-varying vec2 vUv; varying vec3 vN; varying float vLayer; varying vec2 vEdge; varying vec3 vV;
+varying vec2 vUv; varying vec3 vN; varying float vLayer; varying vec2 vEdge; varying vec3 vV; varying vec3 vP;
 vec3 amb(vec3 n) {
   vec3 s = n * n;
   return s.x * (n.x > 0.0 ? cube[0] : cube[1]) + s.y * (n.y > 0.0 ? cube[2] : cube[3]) + s.z * (n.z > 0.0 ? cube[4] : cube[5]);
@@ -68,7 +68,8 @@ void main() {
   vec3 light = amb(n) + through * vec3(1.0, 0.82, 0.58) * 0.45 * vLayer;
   // the key only shapes the folds: one wing catches it, the other turns away
   float k = dot(n, keyFrom);
-  light *= mix(0.62, 1.3, smoothstep(-0.25, 0.75, k));
+  light *= mix(0.5, 1.12, smoothstep(-0.25, 0.75, k));
+  light *= mix(0.62, 1.0, smoothstep(0.0, 0.05, abs(vP.x)));  // the centre fold is a shaded valley
   light += keyCol * dot(light, vec3(0.333)) * pow(clamp(1.0 - abs(dot(n, vV)), 0.0, 1.0), 3.0) * 0.5;
   float rim = 1.0 - smoothstep(0.0, 0.02, vEdge.x);        // cut paper edge catches light
   float crease = 1.0 - smoothstep(0.0, 0.022, vEdge.y);    // pressed fold line
@@ -121,7 +122,7 @@ export class Dart {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide,
       uniforms: {
-        map: { value: paperTexture() }, cube: { value: this.cube }, gain: { value: 1 }, flex: { value: 0 }, flutter: { value: 0 },
+        map: { value: paperTexture() }, cube: { value: this.cube }, gain: { value: 0.85 }, flex: { value: 0 }, flutter: { value: 0 },
         keyFrom: { value: new THREE.Vector3(0.5, 0.6, -0.4).normalize() }, keyCol: { value: new THREE.Color('#ffd0a0') },
       },
     });
@@ -133,7 +134,7 @@ export class Dart {
   /** First-person mount: a little ahead of and below the eye, so the nose points the way and stays small. */
   attachTo(camera: THREE.Camera) {
     camera.add(this.root);
-    this.root.position.set(0, -0.112, -0.235);
+    this.root.position.set(0, -0.118, -0.30); this.root.scale.setScalar(0.82);
     this.root.rotation.set(0.07, 0, 0);
   }
 

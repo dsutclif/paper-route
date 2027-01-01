@@ -197,6 +197,54 @@ def lathe(name, prof, loc, segs=20, mat=None, tile=0.5):
     return ob
 
 
+def disc(name, r, depth, loc, face='-y', segs=32, tile=0.6):
+    """Flat round plate facing -y (toward the player) or along +-x."""
+    ob = lathe(name, [(0.0, 0.0), (r, 0.0), (r, depth), (0.0, depth)], (0, 0, 0), segs, tile=tile)
+    for f in ob.data.polygons:
+        f.use_smooth = False
+    rot = {'-y': Matrix.Rotation(math.pi / 2, 4, 'X'), '+x': Matrix.Rotation(math.pi / 2, 4, 'Y'), '-x': Matrix.Rotation(-math.pi / 2, 4, 'Y')}[face]
+    ob.data.transform(Matrix.Translation(Vector(loc)) @ rot)
+    return ob
+
+
+def stamp_picture(add, w, h, loc, face, frame_mat, seed, tag):
+    """A framed giant postage stamp: cream border, painted sky, sun and two hills. face: '-y', '+x', '-x'."""
+    import random
+    r = random.Random(seed)
+    sky, hill, hill2, sun = r.choice([((0.16, 0.30, 0.33), (0.05, 0.13, 0.11), (0.09, 0.20, 0.15), (0.75, 0.45, 0.15)), ((0.55, 0.28, 0.13), (0.16, 0.06, 0.05), (0.30, 0.11, 0.07), (0.85, 0.65, 0.3)),
+                                      ((0.10, 0.14, 0.27), (0.03, 0.04, 0.09), (0.06, 0.09, 0.17), (0.75, 0.68, 0.5))])
+    yaw = {'-y': 0, '+x': math.pi / 2, '-x': -math.pi / 2}[face]
+    M = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(yaw, 4, 'Z')
+
+    def put(ob, mat, lw=0.8):
+        ob.data.transform(M)
+        add(ob, mat, lw)
+    t = 0.09
+    put(lib.boxes(f'frame{tag}', [((w + 2 * t, 0.07, t), (0, -0.035, s * (h + t) / 2)) for s in (-1, 1)] + [((t, 0.07, h), (s * (w + t) / 2, -0.035, 0)) for s in (-1, 1)], tile=0.8, bevel=0.012), frame_mat)
+    put(lib.box(f'mount{tag}', (w, 0.02, h), (0, -0.01, 0), bevel=0), lib.flat_material('mount', (0.62, 0.53, 0.38), rough=0.9))
+    iw, ih = w * 0.8, h * 0.82
+    put(lib.box(f'psky{tag}', (iw, 0.01, ih), (0, -0.024, 0), bevel=0), lib.flat_material(f'psky{tag}', sky, rough=0.8))
+    put(disc(f'psun{tag}', min(w, h) * 0.13, 0.006, (r.uniform(-0.2, 0.2) * w, -0.03, h * 0.16), segs=24), lib.flat_material(f'psun{tag}', sun, rough=0.8))
+
+    def ridge(name, base, amp, y, mat, ph):
+        n = 14
+        v, f = [], []
+        for i in range(n + 1):
+            x = -iw / 2 + iw * i / n
+            z = -ih / 2 + ih * (base + amp * math.sin(i * 0.55 + ph) * math.cos(i * 0.21 + ph * 2))
+            v += [(x, y, -ih / 2), (x, y, z)]
+        for i in range(n):
+            f.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(v, [], f)
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        lib.box_uv(ob, 1.0)
+        put(ob, lib.flat_material(name, mat, rough=0.8))
+    ridge(f'ph2{tag}', 0.45, 0.13, -0.034, hill2, r.uniform(0, 6))
+    ridge(f'ph1{tag}', 0.26, 0.1, -0.038, hill, r.uniform(0, 6))
+
+
 def join(obs, name):
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')

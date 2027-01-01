@@ -393,6 +393,62 @@ def setup_cycles(samples=32, device='AUTO'):
     return used
 
 
+def fill_empty(px, size):
+    """Push-pull fill of texels the bake never reached (islands thinner than a texel came out black)."""
+    c = px.reshape(size, size, 4)[:, :, :3].copy()
+    w = (c.max(axis=2) > 1e-4).astype(np.float32)[:, :, None]
+    c *= w
+    lv = [(c, w)]
+    while lv[-1][0].shape[0] > 1:
+        a, b = lv[-1]
+        n = a.shape[0] // 2
+        a2, b2 = a.reshape(n, 2, n, 2, 3).sum(axis=(1, 3)), b.reshape(n, 2, n, 2, 1).sum(axis=(1, 3))
+        k = np.minimum(1.0, b2)
+        lv.append((a2 / np.maximum(b2, 1e-6) * k, k))
+    full = lv[-1][0]
+    for a, b in lv[-2::-1]:
+        full = a + full.repeat(2, axis=0).repeat(2, axis=1) * (1 - b)
+    out = px.reshape(size, size, 4).copy()
+    out[:, :, :3] = full
+    log(f'filled {100 * (1 - w.mean()):.1f}% empty texels')
+    return out.ravel()
+
+
+def denoise_image(img, size):
+    """OpenImageDenoise over a baked float image, through a throwaway compositor scene (bakes skip Cycles' denoiser)."""
+    t = time.time()
+    sc = bpy.data.scenes.new('denoise')
+    cam = bpy.data.objects.new('dn_cam', bpy.data.cameras.new('dn_cam'))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.render.engine = 'BLENDER_WORKBENCH'
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.resolution_percentage = 100
+    ng = bpy.data.node_groups.new('dn', 'CompositorNodeTree')
+    ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    src, dn, out = ng.nodes.new('CompositorNodeImage'), ng.nodes.new('CompositorNodeDenoise'), ng.nodes.new('NodeGroupOutput')
+    src.image = img
+    ng.links.new(src.outputs[0], dn.inputs['Image'])
+    ng.links.new(dn.outputs[0], out.inputs[0])
+    sc.compositing_node_group = ng
+    sc.render.use_compositing = True
+    sc.render.image_settings.file_format = 'OPEN_EXR'
+    sc.render.image_settings.color_depth = '32'
+    sc.view_settings.view_transform = 'Raw'
+    path = os.path.join(OUT, '_dn.exr')
+    sc.render.filepath = path
+    img.pack()
+    bpy.ops.render.render(write_still=True, scene=sc.name)
+    res = bpy.data.images.load(path)
+    px = np.empty(size * size * 4, dtype=np.float32)
+    res.pixels.foreach_get(px)
+    bpy.data.images.remove(res)
+    os.remove(path)
+    bpy.data.scenes.remove(sc)
+    log(f'denoised {size}px in {time.time() - t:.1f}s, mean {px.reshape(-1, 4)[:, :3].mean():.4f}')
+    return px
+
+
 def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0, dens_far=40.0, samples=32, margin=4, pct=99.0):
     """UV2 atlas for all static objects (texel density weighted by distance to rail), bake diffuse irradiance.
     Returns (png path, scale) where lightmap texel value * scale = irradiance."""
@@ -477,8 +533,12 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
     # scale so the pct-th percentile maps to 1.0 in the 8-bit sRGB PNG
     px = np.empty(size * size * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
-    px = px.reshape(-1, 4)
-    lum = px[:, :3].max(axis=1)
+    raw = px.reshape(-1, 4).copy()
+    img.pixels.foreach_set(fill_empty(px, size))
+    px = denoise_image(img, size).reshape(-1, 4)
+    log('bake mean', round(float(raw[:, :3].mean()), 4))
+    px = np.ascontiguousarray(np.maximum(px, 0))
+    lum = raw[:, :3].max(axis=1)
     p995 = max(float(np.percentile(lum[lum > 0], pct)), 1e-4)
     px[:, :3] /= p995
     px[:, 3] = 1.0
