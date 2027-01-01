@@ -24,6 +24,7 @@ for (const tier of tiersArg.split(',')) {
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') { errors++; console.log('console error:', m.text()); } });
   page.on('pageerror', (e) => { errors++; console.log('page error:', e.message); });
+  page.on('response', (r) => { if (r.status() >= 400) console.log('http', r.status(), r.url()); });
   for (const cam of camsArg.split(',')) {
     await page.goto(`${BASE}/index.html?still=${space}&cam=${cam}&q=${tier}`);
     const ok = await page.waitForFunction(() => window.__ready || window.__error, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch((e) => ({ timeout: String(e) }));

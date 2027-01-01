@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { makeRenderer, pickTier, fovFor } from './render/renderer.ts';
-import { loadSpace } from './render/spaceLoader.ts';
+import { loadSpace, initTextureSupport } from './render/spaceLoader.ts';
 import { makePost } from './render/post.ts';
 import { makeAtmosphere } from './render/atmosphere.ts';
 
@@ -31,6 +31,7 @@ resize();
 
 async function main() {
   const id = q.get('still') ?? 'library';
+  initTextureSupport(renderer);
   const space = await loadSpace(id);
   scene.add(space.root);
   const atmo = makeAtmosphere(scene, space.data, tier);

@@ -8,3 +8,4 @@ assets/build
 public/spaces/*.glb
 public/spaces/*.webp
 __pycache__
+public/spaces/*.ktx2

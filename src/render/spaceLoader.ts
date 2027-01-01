@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { spineTexture } from './bookSpines.ts';
 
 export interface SpaceCam { name: string; pos: number[]; look: number[] }
@@ -16,14 +17,23 @@ export interface Space { data: SpaceData; root: THREE.Group; dispose(): void }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const texLoader = new THREE.TextureLoader();
+let ktx2: KTX2Loader | null = null;
+
+/** KTX2 (Basis) textures need the renderer to pick a transcode target (ASTC/ETC2/BC7): call once before loadSpace. */
+export function initTextureSupport(renderer: THREE.WebGLRenderer) {
+  if (ktx2) return;
+  ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
+  loader.setKTX2Loader(ktx2);
+}
 
 export async function loadSpace(id: string, base = './spaces/', anisotropy = 8): Promise<Space> {
   const data: SpaceData = await (await fetch(`${base}${id}.json`)).json();
   const [gltf, lm] = await Promise.all([
     loader.loadAsync(`${base}${id}.glb`),
-    data.lightmap ? texLoader.loadAsync(base + data.lightmap) : Promise.resolve(null),
+    !data.lightmap ? Promise.resolve(null)
+      : data.lightmap.endsWith('.ktx2') ? ktx2!.loadAsync(base + data.lightmap) : texLoader.loadAsync(base + data.lightmap),
   ]);
-  if (lm) { lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
+  if (lm) { if (!(lm as THREE.CompressedTexture).isCompressedTexture) lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
   const scale = data.lightmapScale ?? 1;
   const owned = new Set<THREE.Material | THREE.Texture | THREE.BufferGeometry>();
   if (lm) owned.add(lm);
