@@ -6,6 +6,7 @@ Cycles diffuse-irradiance bake (direct+indirect, no albedo), denoised -> GLB + l
 space JSON (rail, colliders, lightmap scale). Blender Z-up is converted to three.js Y-up.
 """
 import bpy, bmesh, json, math, os, time
+import numpy as np
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -112,7 +113,7 @@ def cones(name, items, segments=20):
     return ob
 
 
-def vertex_bake(objects, scale, samples=64):
+def vertex_bake(objects, scale, samples=64, floor=0.45):
     """Bake full diffuse shading (albedo x light) into a 'lit' float colour attribute, divided by scale.
     For small clutter (books) that would waste lightmap atlas space. Material must read attribute 'albedo'."""
     for o in objects:
@@ -135,12 +136,18 @@ def vertex_bake(objects, scale, samples=64):
     inv = 1.0 / scale
     for o in objects:
         d = o.data.color_attributes['lit'].data
-        # corners of a book inside a shelf bay touch the board/neighbours and bake near-black: light each face
-        # by its brightest corner (the open one), close to what the face centre receives
+        # corners touching a shelf or a neighbour bake near-black: pull each corner part of the way up to the
+        # face's brightest one, which keeps a contact gradient without black wedges
+        a = np.empty(len(d) * 4, dtype=np.float32)
+        d.foreach_get('color', a)
+        a = a.reshape(-1, 4)
         for p in o.data.polygons:
-            best = max((tuple(d[i].color) for i in p.loop_indices), key=lambda c: c[0] + c[1] + c[2])
-            for i in p.loop_indices:
-                d[i].color = (best[0] * inv, best[1] * inv, best[2] * inv, 1.0)
+            li = list(p.loop_indices)
+            c = a[li, :3]
+            best = c[c.sum(axis=1).argmax()].copy()
+            a[li, :3] = np.maximum(c, best * floor) * inv
+        a[:, 3] = 1.0
+        d.foreach_set('color', a.ravel())
         # export material: base colour = baked 'lit' attribute (glTF COLOR_0)
         m = bpy.data.materials.new(o.name + '_vl')
         m.use_nodes = True
@@ -386,7 +393,7 @@ def setup_cycles(samples=32, device='AUTO'):
     return used
 
 
-def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0, dens_far=40.0, samples=32, margin=4):
+def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0, dens_far=40.0, samples=32, margin=4, pct=99.0):
     """UV2 atlas for all static objects (texel density weighted by distance to rail), bake diffuse irradiance.
     Returns (png path, scale) where lightmap texel value * scale = irradiance."""
     rail = [Vector(p) for p in rail]
@@ -467,12 +474,15 @@ def lightmap_bake(objects, space_id, rail, size=1024, near=1.5, dens_near=150.0,
         n = nt.nodes.get('lm_bake')
         if n:
             nt.nodes.remove(n)
-    # scale so the 99.5th percentile maps to 1.0 in the 8-bit sRGB PNG
-    px = list(img.pixels)
-    lum = sorted(max(px[i], px[i + 1], px[i + 2]) for i in range(0, len(px), 4))
-    p995 = max(lum[int(len(lum) * 0.995)], 1e-4)
-    inv = 1.0 / p995
-    img.pixels = [v * inv if (i % 4) != 3 else 1.0 for i, v in enumerate(px)]
+    # scale so the pct-th percentile maps to 1.0 in the 8-bit sRGB PNG
+    px = np.empty(size * size * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    lum = px[:, :3].max(axis=1)
+    p995 = max(float(np.percentile(lum[lum > 0], pct)), 1e-4)
+    px[:, :3] /= p995
+    px[:, 3] = 1.0
+    img.pixels.foreach_set(px.ravel())
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, f'{space_id}_lm.png')
     sc.view_settings.view_transform = 'Standard'
@@ -499,16 +509,24 @@ def export_space(space_id, visual, colliders, rail, extra=None):
     glb = os.path.join(OUT, f'{space_id}.glb')
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_apply=True,
                               export_texcoords=True, export_normals=True, export_extras=True)
+    write_space(space_id, colliders, rail, extra)
+    log('exported', glb, f'{os.path.getsize(glb) / 1e6:.2f} MB')
+    return glb
+
+
+def write_space(space_id, colliders, rail, extra=None):
+    os.makedirs(OUT, exist_ok=True)
+    bpy.context.view_layer.update()
     cols = []
     for c in colliders:
         q = c.matrix_world.to_quaternion()
         cols.append({'name': c.name, 'kind': c.get('collider', 'box'),
                      'pos': _to_three(c.matrix_world.translation),
                      'quat': [round(q.x, 5), round(q.z, 5), round(-q.y, 5), round(q.w, 5)],
-                     'size': [round(c.dimensions.x, 4), round(c.dimensions.z, 4), round(c.dimensions.y, 4)]})
+                     'size': [round(c.dimensions.x, 4), round(c.dimensions.z, 4), round(c.dimensions.y, 4)],
+                     **({'anim': json.loads(c['anim']), 'node': c['node']} if 'anim' in c else {})})
     data = {'id': space_id, 'rail': [_to_three(p) for p in rail], 'colliders': cols}
     data.update(extra or {})
     with open(os.path.join(OUT, f'{space_id}.json'), 'w') as f:
-        json.dump(data, f, indent=1)
-    log('exported', glb, f'{os.path.getsize(glb) / 1e6:.2f} MB', len(cols), 'colliders')
-    return glb
+        json.dump(data, f)
+    log('space json', len(cols), 'colliders')

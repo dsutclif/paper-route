@@ -6,14 +6,17 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { spineTexture } from './bookSpines.ts';
+import { skyTexture } from './sky.ts';
+import type { CourseData } from '../sim/course.ts';
 
 export interface SpaceCam { name: string; pos: number[]; look: number[] }
-export interface SpaceData {
-  id: string; rail: number[][]; colliders: { name: string; kind: string; pos: number[]; quat: number[]; size: number[] }[];
+export interface Shaft { c: number[]; dir: number[]; span: number[]; stack: number[]; len: number; n: number; k: number }
+export interface SpaceData extends CourseData {
+  id: string; zone?: string; probes?: number[][]; probeStep?: number; shafts?: Shaft[]; sky?: string;
   lightmap?: string; lightmapScale?: number; keyDir?: number[]; fog?: { color: string; density: number };
   palette?: { key: string; complement: string }; cams?: SpaceCam[];
 }
-export interface Space { data: SpaceData; root: THREE.Group; dispose(): void }
+export interface Space { data: SpaceData; root: THREE.Group; nodes: Map<string, THREE.Object3D>; dispose(): void }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const texLoader = new THREE.TextureLoader();
@@ -39,12 +42,21 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
   const keyFrom = new THREE.Vector3(...((data.keyDir ?? [0, -1, 0]) as [number, number, number])).normalize().negate();
   const owned = new Set<THREE.Material | THREE.Texture | THREE.BufferGeometry>();
   if (lm) owned.add(lm);
+  const nodes = new Map<string, THREE.Object3D>();
   gltf.scene.traverse((o) => {
+    if (o.name.startsWith('anim_') && !nodes.has(o.name)) nodes.set(o.name, o);
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const name = (m.name + ' ' + (m.parent?.name ?? ''));
     owned.add(m.geometry);
     const src = m.material as THREE.MeshStandardMaterial;
+    if (name.includes('sky_')) { // painted evening city, world-planar so the two cards share one panorama
+      const sky = new THREE.MeshBasicMaterial({ map: skyTexture(data.sky ?? 'evening'), fog: false });
+      sky.color.setScalar(2.2);
+      planarUV(m.geometry);
+      m.material = sky; owned.add(sky); owned.add(src);
+      return;
+    }
     if (name.includes('vl_')) {
       const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
       if (m.geometry.getAttribute('uv')) { mat.map = spineTexture(); mat.color.setScalar(scale / 0.72); } else mat.color.setScalar(scale);
@@ -54,13 +66,14 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
     for (const t of [src.map, src.normalMap, src.roughnessMap, src.metalnessMap, src.emissiveMap]) if (t) { t.anisotropy = anisotropy; owned.add(t); }
     owned.add(src);
     if (src.emissive && src.emissive.getHex() !== 0) {
-      src.emissiveIntensity = 4; src.toneMapped = true;
+      src.emissiveIntensity = Math.min(src.emissiveIntensity, 6); src.toneMapped = true;
       return;
     }
     if (lm && m.geometry.getAttribute('uv1')) {
       src.lightMap = lm;
       src.lightMapIntensity = scale * Math.PI;
-      src.envMapIntensity = 0.35;
+      src.envMapIntensity = 1;
+      if (/floor|table/.test(name)) src.roughness *= 0.55; // waxed wood: long soft window reflections
       // the bake already holds all diffuse light: keep the env for specular only, else it lifts every baked
       // surface evenly (shelves came out brighter than the vertex-lit books beside them)
       // Directional normal-map fix (tech-artist change 3): a lightmap has no direction, so normal maps went flat.
@@ -77,13 +90,26 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
             float relief = ( dot( normal, kd ) * 0.5 + 0.5 ) / max( dot( nonPerturbedNormal, kd ) * 0.5 + 0.5, 0.15 );
             irradiance += lightMapIrradiance * clamp( mix( 1.0, relief, 0.5 ), 0.6, 1.5 );`);
         }
+        // the env is one capture of this room: reflections in spots the bake left dark would glow, so mask them
+        maps += '\n#if defined( USE_LIGHTMAP ) && defined( RE_IndirectSpecular )\n radiance *= clamp( dot( lightMapIrradiance, vec3( 0.333 ) ) * 1.1 + 0.06, 0.0, 1.0 );\n#endif\n';
         sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', maps);
       };
       src.customProgramCacheKey = () => (hasRelief ? 'lm-relief' : 'lm-no-ibl-diffuse');
     }
   });
   return {
-    data, root: gltf.scene,
+    data, root: gltf.scene, nodes,
     dispose() { for (const x of owned) (x as { dispose(): void }).dispose(); gltf.scene.removeFromParent(); },
   };
+}
+
+function planarUV(g: THREE.BufferGeometry) {
+  g.computeBoundingBox();
+  const b = g.boundingBox!, p = g.getAttribute('position'), sz = b.getSize(new THREE.Vector3());
+  const ax = sz.x > sz.z ? 'x' : 'z', uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const a = ax === 'x' ? p.getX(i) : p.getZ(i);
+    uv[i * 2] = (a - b.min[ax]) / sz[ax]; uv[i * 2 + 1] = (p.getY(i) - b.min.y) / sz.y;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }

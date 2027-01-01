@@ -9,7 +9,7 @@ export interface AudioFrame { speed: number; vy: number; held: boolean; indoor: 
 
 const MAXV = 24;
 const ROOT = 50;            // D3: the single tonal centre
-const SPEED_REF = 14;       // world speed that counts as "full speed" for the wind bed
+const SPEED_REF = 7;        // m/s that counts as "full speed" for the wind bed
 const LETTER = [0, 2, 4, 2, 5];           // the "letter" motif, scale degrees above the register root
 const LETTER_OFF = [0, 1, 2, 4, 6];       // step offsets of the motif notes
 const PIZZ = [1, 0, 0.55, 0, 0.9, 0, 0.55, 0.3];

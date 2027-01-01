@@ -15,6 +15,7 @@ export function makeRenderer(canvas: HTMLCanvasElement, tier: Tier) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR[tier]));
   renderer.toneMapping = THREE.NoToneMapping; // AgX is applied in the post pass
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.info.autoReset = false; // reset once per frame by the loop: post passes would zero the counters
   return renderer;
 }
 
