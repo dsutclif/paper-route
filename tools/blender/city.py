@@ -14,7 +14,7 @@ class City:
         self.m = {
             'brick': B('red_brick_03', tint=(0.95, 0.80, 0.74)), 'brick2': B('worn_brick_wall', tint=(0.92, 0.84, 0.78)),
             'stucco': B('plastered_wall_03', tint=(0.86, 0.70, 0.60)), 'stucco2': B('plastered_wall_03', tint=(0.58, 0.66, 0.72)),
-            'gravel': B('tarred_gravel', tint=(0.95, 0.90, 0.92)), 'tiles': B('clay_roof_tiles_02'), 'slate': B('grey_roof_01'),
+            'gravel': B('tarred_gravel', tint=(1.55, 1.34, 1.18)), 'tiles': B('clay_roof_tiles_02'), 'slate': B('grey_roof_01'),
             'stone': B('brushed_concrete', tint=(1.0, 0.94, 0.86)), 'asphalt': B('asphalt_02'), 'tin': B('corrugated_iron_02'),
             'wood': B('wood_floor_worn', tint=(0.80, 0.66, 0.56)),
             'frame': F('frame', (0.62, 0.58, 0.50), rough=0.6), 'frame2': F('frame2', (0.16, 0.24, 0.24), rough=0.6), 'clay': F('claypot', (0.50, 0.20, 0.11), rough=0.85),
