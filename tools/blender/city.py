@@ -15,13 +15,14 @@ class City:
             'brick': B('red_brick_03', tint=(0.95, 0.80, 0.74)), 'brick2': B('worn_brick_wall', tint=(0.92, 0.84, 0.78)),
             'stucco': B('plastered_wall_03', tint=(0.86, 0.70, 0.60)), 'stucco2': B('plastered_wall_03', tint=(0.58, 0.66, 0.72)),
             'gravel': B('tarred_gravel', tint=(0.95, 0.90, 0.92)), 'tiles': B('clay_roof_tiles_02'), 'slate': B('grey_roof_01'),
-            'stone': B('painted_concrete', tint=(0.95, 0.90, 0.83)), 'asphalt': B('asphalt_02'), 'tin': B('corrugated_iron_02'),
+            'stone': B('brushed_concrete', tint=(1.0, 0.94, 0.86)), 'asphalt': B('asphalt_02'), 'tin': B('corrugated_iron_02'),
             'wood': B('wood_floor_worn', tint=(0.80, 0.66, 0.56)),
             'frame': F('frame', (0.62, 0.58, 0.50), rough=0.6), 'frame2': F('frame2', (0.16, 0.24, 0.24), rough=0.6), 'clay': F('claypot', (0.50, 0.20, 0.11), rough=0.85),
             'lead': F('lead', (0.20, 0.215, 0.24), rough=0.7),
         }
         self.glass = F('glass', (0.30, 0.34, 0.42), rough=0.12, metal=0.9)
         self.warm = F('litglass', (1, 0.8, 0.5), emit=(1.0, 0.62, 0.28), emit_strength=2.2)
+        self.water = F('puddle', (0.62, 0.62, 0.70), rough=0.05, metal=1.0)
         self.iron = F('cityiron', (0.045, 0.045, 0.055), rough=0.55, metal=0.5)
         self.begin()
 
@@ -193,7 +194,7 @@ class City:
                 rows = [(0, -h, h), (-drop * 0.5, -h, h), (-drop * 0.55, -h, h * 1.5), (-drop, -h * 0.8, h * 1.7)]
             else:
                 rows = [(-drop * k / 8, -h, h) for k in range(9)]
-            o = kit.sheet_mesh('g', rows, cols=max(4, int(w * 12)), seed=i + int(y), waves=2.0 if w > 0.8 else 1.3, fold=0.04 if w > 0.8 else 0.02)
+            o = kit.sheet_mesh('g', rows, cols=max(4, int(w * 18)), seed=i + int(y), waves=1.5 if w > 0.8 else 1.1, fold=0.045 if w > 0.8 else 0.022)
             nm = f'anim_{name}{i}'
             o.name = nm
             pegs = lib.boxes('pegs', [((0.02, 0.035, 0.07), (s * h * 0.72, 0, 0.0)) for s in (-1, 1)], bevel=0)
@@ -207,6 +208,20 @@ class City:
             T3 = lib._to_three
             st.col(f'{name}{i}', (w * (1.0 if kind != 'shirt' else 0.9), 0.07, drop), (cx, y, z - drop / 2), node=nm,
                    anim={'type': 'swing', 'pivot': T3((cx, y, z)), 'axis': [1, 0, 0], 'amp': amp, 'period': 3.1 + 0.25 * (i % 3), 'phase': phase + 0.07 * i})
+
+    def puddle(self, x, y, z, rx, ry, seed=0):
+        """Last night's rain: an irregular mirror of the sky on a flat roof."""
+        r = random.Random(seed)
+        a, b = r.uniform(0, 6), r.uniform(0, 6)
+        n = 26
+        p = []
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            k = 1 + 0.22 * math.sin(2 * t + a) + 0.16 * math.sin(3 * t + b) + 0.07 * math.sin(7 * t + a)
+            p.append((x + rx * k * math.cos(t), y + ry * k * math.sin(t), z + 0.006))
+        q = kit.Quads(1)
+        q.face(p)
+        self.st.dress(q.build('puddle'), self.water)
 
     def bird(self, x, y, z, yaw=0.0, s=1.0, rgb=(0.16, 0.17, 0.21)):
         """A roosting pigeon, 30 cm."""

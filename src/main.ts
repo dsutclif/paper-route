@@ -57,6 +57,7 @@ async function enter(act: Act): Promise<Stage> {
   scene.add(space.root);
   const course = new Course(data), atmo = makeAtmosphere(scene, data, tier);
   if (data.palette) grade.setPalette(data.palette.key, data.palette.complement);
+  for (const [k, v] of Object.entries({ split: 0.3, contrast: 0.25, sat: 1.05, vig: 0.35, lift: 0.02, ...data.grade })) grade.set(k as 'sat', v);
   // reflections come from the room itself: one capture at the middle of the rail (session 6 review, item 5)
   course.rail.frame(course.rail.length * 0.5, fr);
   const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });

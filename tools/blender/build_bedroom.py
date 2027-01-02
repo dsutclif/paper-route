@@ -31,6 +31,8 @@ floor_m = lib.ph_material('wood_floor_worn', tint=(0.92, 0.76, 0.62))
 oak = lib.ph_material('oak_wood_planks', tint=(0.62, 0.48, 0.36))
 white = flat('whitewood', (0.60, 0.57, 0.50), rough=0.5)
 teal = flat('tealboard', (0.115, 0.215, 0.225), rough=0.6)
+groove = flat('groove', (0.02, 0.035, 0.04), rough=0.9, metal=0.01)
+seam = flat('seam', (0.055, 0.05, 0.06), rough=0.55, metal=0.2)
 brass = flat('brass', (0.60, 0.42, 0.17), rough=0.3, metal=1.0)
 iron = flat('iron', (0.05, 0.055, 0.05), rough=0.5, metal=0.6)
 glow = flat('bulb', (1, 0.8, 0.5), emit=(1.0, 0.64, 0.30), emit_strength=5)
@@ -59,14 +61,14 @@ for s in (-1, 1):
         f = lib.boxes('rooflight', fr, tile=1.0, bevel=0.008)
         f.data.transform(M)
         add(f, white, 0.8)
-    n = int(RL / 0.145)                              # knee wall: painted boards with a rail
-    bd = [((0.03, 0.138, KZ), (s * (HW - 0.015 - 0.004 * (i % 2)), Y0 + (i + 0.5) * RL / n, KZ / 2)) for i in range(n)]
-    add(lib.boxes('boards', bd, bevel=0.005), teal, 0.9)
-    add(lib.boxes('kneerail', [((0.12, RL, 0.06), (s * (HW - 0.05), YM, KZ)), ((0.05, RL, 0.14), (s * (HW - 0.045), YM, 0.07))], tile=1, bevel=0.01), white, 0.7)
+    n = int(RL / 0.2)                                # knee wall: one painted face (one lightmap island) with groove strips
+    add(lib.box('boards', (0.03, RL, KZ), (s * (HW - 0.015), YM, KZ / 2), bevel=0), teal, 1.2)
+    dress(lib.boxes('grooves', [((0.004, 0.014, KZ - 0.2), (s * (HW - 0.031), Y0 + i * RL / n, KZ / 2 + 0.05)) for i in range(1, n)], bevel=0), groove)
+    add(lib.boxes('kneerail', [((0.12, RL, 0.06), (s * (HW - 0.05), YM, KZ)), ((0.05, RL, 0.14), (s * (HW - 0.045), YM, 0.07))], tile=1, bevel=0.01), white, 2.4)
 beams = [((0.16, RL, 0.24), (0, YM, RZ - 0.1))]
 for y in (1.2, 4.4, 7.6, 10.8):
     beams += [((2.0, 0.13, 0.2), (0, y, 2.98))]
-add(lib.boxes('beams', beams, tile=1.2, bevel=0.018), oak, 0.9)
+add(lib.boxes('beams', beams, tile=1.2, bevel=0.018), oak, 1.6)
 WW, WZ0, WZ1 = 1.5, 1.0, 2.75
 wall = lib.box('wall_gable', (2 * HW + 0.3, 0.3, RZ + 0.3), (0, YW + 0.15, RZ / 2), tile=2.0, bevel=0)
 kit.cut(wall, [lib.box('cut', (WW, 1, WZ1 - WZ0), (0, YW, (WZ0 + WZ1) / 2), bevel=0)], 2.0)
@@ -107,10 +109,10 @@ pile(-2.0, 7.2, 0, 7, 2, (0.24, 0.34))
 pile(1.75, 7.3, 0, 4, 4)
 prop('alarm_clock_01', (0.52, 1.74, DZ + 0.27), math.radians(70), 0.3)
 prop('desk_lamp_arm_01', (-0.58, 1.95, DZ + 0.09), math.radians(150), 0.15)
-prop('stationery_supplies', (-0.35, 1.35, DZ + 0.04), 0.5)
-add(lib.boxes('papers', [((0.21, 0.297, 0.0016), (x, y, DZ + 0.001 + 0.002 * i), a) for i, (x, y, a) in enumerate(((0.05, 1.2, 0.2), (0.12, 1.3, -0.15), (-0.1, 1.6, 0.9), (0.1, 0.75, 0.05)))], bevel=0), flat('paper', (0.72, 0.68, 0.58), rough=0.95), 2)
-for k, (y0, y1, w, rgb) in enumerate(((3.3, 11.6, 1.7, (0.30, 0.085, 0.06)), (3.5, 11.4, 1.5, (0.50, 0.36, 0.20)), (3.6, 11.3, 1.4, (0.10, 0.16, 0.20)))):
-    add(lib.box('rug', (w, y1 - y0, 0.012), (0.05, (y0 + y1) / 2, 0.006 + 0.003 * k), bevel=0), flat(f'rug{k}', rgb, rough=0.97), 1.0 if k == 2 else 0.4)
+add(lib.boxes('papers', [((0.21, 0.297, 0.003), (x, y, DZ + 0.004 + 0.005 * i), a) for i, (x, y, a) in enumerate(((0.05, 1.2, 0.2), (0.12, 1.3, -0.15), (-0.1, 1.6, 0.9), (0.1, 0.75, 0.05)))], bevel=0), flat('paper', (0.72, 0.68, 0.58), rough=0.95), 2)
+RUG = [(0.42, 0.10, 0.07), (0.60, 0.47, 0.30), (0.16, 0.25, 0.28), (0.60, 0.47, 0.30), (0.52, 0.26, 0.10), (0.60, 0.47, 0.30)]
+for k in range(6):                                   # a rag rug: woven stripes across the line of flight
+    add(lib.boxes('rug', [((1.7, 0.168, 0.014), (0.05, 3.4 + 0.17 * i, 0.007)) for i in range(48) if i % 6 == k], bevel=0), flat(f'rug{k}', RUG[k], rough=0.97), 0.8)
 # bed along the left wall
 add(lib.boxes('bedframe', [((1.05, 2.1, 0.12), (-1.92, 5.1, 0.3)), ((1.08, 0.07, 0.95), (-1.92, 6.18, 0.48)), ((1.08, 0.07, 0.6), (-1.92, 4.02, 0.3))], tile=1.0, bevel=0.02), oak, 0.9)
 mt = lib.box('mattress', (0.98, 1.98, 0.2), (-1.92, 5.1, 0.46), bevel=0.06)
@@ -150,7 +152,6 @@ prop('rubber_duck_toy', (HW - 0.25, 5.4, 0.935), math.radians(-60), 0.5, 0.7)
 prop('standing_picture_frame_01', (HW - 0.25, 6.1, 0.935), math.radians(-70))
 prop('Rockingchair_01', (1.62, 11.7, -0.1), math.radians(205), 0.3)
 prop('Ukulele_01', (-2.18, 9.6, 0.02), math.radians(80), 0.3, 1.3)
-prop('drawer_cabinet', (-2.0, 11.9, 0), math.radians(90), 0.12, 0.62)
 # the hanging ship: the first thing to fly under, over or round
 SY, SZ = 7.6, 1.78
 prop('dutch_ship_medium', (0, SY, SZ + 0.07), math.radians(68), 0.14, 0.036, weight=1.1)
@@ -172,13 +173,14 @@ dress(lib.boxes('fairy', bulbs, bevel=0.008), glow)
 dress(lib.boxes('fairywire', wire, bevel=0), iron)
 for s in (-1, 1):
     for y in (2.8, 6.0, 9.2, 12.3):
-        lib.point((s * 0.9, y, 2.6), power=16, color=(1.0, 0.66, 0.36), radius=0.25)
+        lib.point((s * 0.9, y, 2.6), power=34, color=(1.0, 0.66, 0.36), radius=0.25)
 for i, (x, z, w, h) in enumerate(((-1.78, 1.75, 0.42, 0.55), (1.8, 1.7, 0.5, 0.38), (-1.65, 1.05, 0.3, 0.22), (1.75, 1.15, 0.3, 0.4))):
     kit.stamp_picture(add, w, h, (x, YW - 0.005, z), '-y', white, 70 + i, f'p{i}')
-lib.spot((-0.42, 1.75, DZ + 0.55), power=75, color=(1.0, 0.70, 0.40), cone_deg=130, blend=0.9, radius=0.06, rot=(0.25, 0.25, 0))
+lib.spot((-0.42, 1.75, DZ + 0.55), power=170, color=(1.0, 0.70, 0.40), cone_deg=130, blend=0.9, radius=0.06, rot=(0.25, 0.25, 0))
 lib.point((0, -0.9, 2.2), power=45, color=(1.0, 0.72, 0.46), radius=0.3)
-st.area((0, YW + 0.45, 1.9), (0, -1, -0.15), WW, WZ1 - WZ0, 330, (0.72, 0.84, 1.0))
-st.area((0.4, 7, 0.05), (0, 0, 1), 3, 9, 60, (1.0, 0.78, 0.6))
+st.area((0, YW + 0.45, 1.9), (0, -1, -0.15), WW, WZ1 - WZ0, 900, (0.72, 0.84, 1.0))
+st.area((0.4, 7, 0.05), (0, 0, 1), 3, 11, 420, (1.0, 0.80, 0.64))
+st.area((-0.4, 6, 2.9), (0, 0, -1), 2, 12, 130, (0.80, 0.86, 1.0))
 
 # ------------------------------------------------ outside: Mina's own lower roof, then house after house
 def near_roof(x0, x1, y0, y1, z, wall, mat='gravel', par=0.42):
@@ -247,6 +249,14 @@ add(red.build('blooms'), flat('bloom', (0.62, 0.07, 0.05), rough=0.8), 0.9)
 for x, y, z, a in ((-1.5, 25.0, 0.81, 0.4), (-1.15, 25.0, 0.81, -0.6), (2.6, 25.0, 0.81, 2.0), (2.7, 30.62, 0.61, 1.2), (-3.0, 60.1, 1.11, 0.2), (-2.6, 60.1, 1.11, -0.5), (1.75, 60.1, 1.11, 0.9), (3.1, 50.4, 2.27, 2.2)):
     c.bird(x, y, z, a)
 
+for i, (x, y, z, rx, ry) in enumerate(((1.5, 17.4, 0.3, 0.95, 0.6), (-1.2, 23.2, 0.3, 1.2, 0.5), (-0.5, 33.0, 0.1, 0.9, 0.55), (0.8, 38.3, 0.1, 1.5, 0.7), (-2.2, 42.8, 0.1, 0.8, 0.5), (1.3, 62.6, 0.6, 1.1, 0.6), (-1.5, 69.6, 0.6, 1.4, 0.6))):
+    c.puddle(x, y, z, rx, ry, i)
+for z, y0, y1 in ((0.3, 14.6, 24.7), (0.1, 30.9, 44.7), (0.6, 60.3, 72.7)):   # felt seams and a pipe run
+    dress(lib.boxes('seams', [((0.09, y1 - y0, 0.012), (x, (y0 + y1) / 2, z + 0.004)) for x in (-3.3, -1.1, 1.1, 3.3)], bevel=0), seam)
+    c.b.setdefault('lead', [])
+    c.b['lead'] += [((0.09, y1 - y0, 0.09), (4.9, (y0 + y1) / 2, z + 0.14))]
+c.flush(0.5)
+
 # ------------------------------------------------ the city around: taller on the left (shade side), low on the right (the sun comes from there)
 R = random.Random(21)
 for side in (-1, 1):
@@ -295,7 +305,7 @@ for x in (-1.3, 1.3):
     for z in (4.5, -1.9, -5.2):
         c.window(x, EY, z, 1.05, 1.6, '-y', True, 'frame')
 c.quad('gravel', [(-7.5, EY, 8.45), (7.5, EY, 8.45), (7.5, EY + 12, 8.45), (-7.5, EY + 12, 8.45)])
-c.flush(0.7, 0.01)
+c.flush(1.1, 0.01)
 q, rx, ry0, ry1, rz0, rz1 = kit.Quads(2), 2.1, EY + 0.34, EY + 4.6, 0.9, 4.0
 q.face([(-rx, ry1, rz0), (rx, ry1, rz0), (rx, ry1, rz1), (-rx, ry1, rz1)])
 q.face([(-rx, ry0, rz0), (-rx, ry1, rz0), (-rx, ry1, rz1), (-rx, ry0, rz1)])
@@ -305,24 +315,24 @@ add(q.build('endroom'), lib.ph_material('plastered_wall_03', tint=(0.80, 0.50, 0
 q = kit.Quads(1.7)
 q.face([(-rx, ry0, rz0), (rx, ry0, rz0), (rx, ry1, rz0), (-rx, ry1, rz0)])
 add(q.build('floor_end'), floor_m, 0.6)
-kit.stamp_picture(add, 0.9, 1.1, (0, ry1 - 0.01, 2.6), '-y', oak, 90, 'end')
+kit.stamp_picture(add, 0.5, 0.62, (-0.75, ry1 - 0.01, 2.75), '-y', white, 90, 'end')
 dress(kit.lathe('endshade', [(0.06, 0.2), (0.24, 0.0), (0.235, 0.0), (0.05, 0.2)], (0.75, EY + 2.6, 3.1), 20), brass)
 dress(kit.lathe('endbulb', [(0, -0.06), (0.06, -0.02), (0.06, 0.03), (0, 0.08)], (0.75, EY + 2.6, 3.08), 12), glow)
-lib.point((0.75, EY + 2.5, 2.9), power=210, color=(1.0, 0.64, 0.32), radius=0.12)
+lib.point((0.75, EY + 2.5, 2.9), power=1100, color=(1.0, 0.64, 0.32), radius=0.12)
 for s in (-1, 1):
     cur = kit.sheet_mesh('curtain2', [(-2.0 * k / 8, -0.2, 0.2) for k in range(9)], cols=12, fold=0.05, waves=4, seed=19 + s)
     cur.location = (s * 0.98, EY + 0.5, 3.6)
     add(cur, flat('curtain2', (0.60, 0.50, 0.34), rough=0.95), 0.8)
 
 # ------------------------------------------------ light
-so = lib.sun(strength=9.0, color=(1.0, 0.68, 0.42), angle_deg=1.5)
+so = lib.sun(strength=19.0, color=(1.0, 0.72, 0.47), angle_deg=1.5)
 so.rotation_mode = 'QUATERNION'
 so.rotation_quaternion = Vector(SUN).to_track_quat('-Z', 'Y')
 w = bpy.data.worlds.new('world')
 bpy.context.scene.world = w
 w.use_nodes = True
-w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.66, 0.66, 0.90, 1)
-w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.0
+w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.64, 0.70, 0.98, 1)
+w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.35
 
 # ------------------------------------------------ rail, bounds, export
 rail = [(0, 0, 1.3), (0, 7.5, 1.45), (0, 14, 1.85), (0, 20.5, 1.7), (-0.2, 28, 1.9), (-0.6, 35.2, 1.75), (-0.2, 42, 1.75), (0, 46, 2.3), (0, 50.4, 3.15), (0, 55.5, 2.8), (0, 60, 2.2), (0, 66.2, 1.95), (0, 72, 2.1), (0, EY, 2.5), (0, EY + 2.2, 2.5)]
@@ -346,8 +356,9 @@ info = {
     'speed': 5.0, 'start': 0.3, 'checkpoints': [0.3, 15.6, 44.6, 60.8], 'zone': 'rooftop', 'keyDir': T3(SUN),
     'stamps': [{'id': 'a', 'pos': T3((-1.0, 28.0, 2.75))}, {'id': 'b', 'pos': T3((1.25, 51.2, 3.05))}, {'id': 'c', 'pos': T3((0, 66.2, 2.1))}],
     'shafts': [{'c': T3((1.35, y, 2.6)), 'dir': T3(SUN), 'span': T3((0, w * 0.5, 0)), 'stack': T3((-0.3, 0, 0.3)), 'len': 4.2, 'n': 3, 'k': 0.8} for y, w, ln in SKY],
-    'fog': {'color': '#c8aaa6', 'density': 0.0115}, 'palette': {'key': '#ffb480', 'complement': '#4b5a88'},
-    'dome': {'name': 'dawn', 'sunU': 0.6377, 'sunYaw': 34, 'gain': 1.45, 'haze': '#d6b3a8', 'far': ['#b79aa6', '#94809a', '#75688a'], 'lit': '#ffd9a0'},
+    'fog': {'color': '#e8c6b4', 'density': 0.0068}, 'palette': {'key': '#ffcf9a', 'complement': '#5a74b0'},
+    'grade': {'split': 0.22, 'contrast': 0.5, 'sat': 1.35, 'vig': 0.16, 'lift': 0.01},
+    'dome': {'name': 'dawn', 'sunU': 0.5996, 'sunYaw': 36, 'gain': 1.9, 'haze': '#f0c8a8', 'far': ['#c4a5ad', '#9c8aa6', '#776c94'], 'lit': '#ffe0a8'},
     'outside': [[14.4, EY]], 'air': [{'s0': 15, 's1': 76.5, 'x': 2.9, 'top': 1.9}],
     'cams': [{'name': n, 'pos': T3(p), 'look': T3(k)} for n, p, k in cams],
 }

@@ -12,5 +12,5 @@ export const ACTS: Act[] = [
   { id: 'night', name: 'Grandma’s window', place: 'Grandma’s', time: '9:00 PM', zone: 'nightroof', line: 'Leave the window open. Love, Mina.' },
 ];
 /** Acts whose space is built and shipped, in route order. */
-export const BUILT = ['library'];
+export const BUILT = ['bedroom', 'library'];
 export const ROUTE = ACTS.filter((a) => BUILT.includes(a.id));

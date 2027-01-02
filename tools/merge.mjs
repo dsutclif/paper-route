@@ -3,9 +3,9 @@
 // cut into 12 m cells so the low tier can hide far books. anim_*, sky_* keep their own nodes (the loader finds them by name).
 import { transformMesh } from '@gltf-transform/functions';
 
-const STATIC_CELL = 24, VL_CELL = 12;
+const VL_CELL = 12;
 
-export function mergeStatic() {
+export function mergeStatic(STATIC_CELL = 24) {
   return (doc) => {
     const root = doc.getRoot(), scene = root.listScenes()[0], buffer = root.listBuffers()[0], flats = new Map(), waxed = new Map(), groups = new Map();
     const flat = (m) => { // plain colour, not metal, not glowing: colour moves to the vertices

@@ -36,8 +36,16 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder,
 });
 const doc = await io.read(src);
+// props pass by in a blink: colour only, 512 px (the shell's scanned finishes keep their full sets)
+const SHELL = new Set(fs.readdirSync(path.join(ROOT, 'assets/raw/texture')));
+if (id !== 'library') for (const m of doc.getRoot().listMaterials()) {
+  if (SHELL.has(m.getName().replace(/\.\d+$/, '')) || !m.getBaseColorTexture()) continue;
+  m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setMetallicFactor(0).setRoughnessFactor(0.65);
+  const t = m.getBaseColorTexture();
+  t.setImage(new Uint8Array(await sharp(t.getImage()).resize(512, 512, { fit: 'inside' }).png().toBuffer())).setMimeType('image/png');
+}
 await doc.transform(
-  dedup(), mergeStatic(), prune({ keepAttributes: true }), weld(),
+  dedup(), mergeStatic(id === 'library' ? 24 : 40), prune({ keepAttributes: true }), weld(),
   quantize({ quantizePosition: 16, quantizeTexcoord: 16, quantizeNormal: 10, quantizeColor: 16 }),
   textureCompress({ encoder: sharp, targetFormat: WEBP ? 'webp' : 'png', resize: [TEX, TEX], quality: 82 }),
 );

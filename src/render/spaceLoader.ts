@@ -16,6 +16,7 @@ export interface SpaceData extends CourseData {
   id: string; zone?: string; probes?: number[][]; probeStep?: number; shafts?: Shaft[]; sky?: string;
   lightmap?: string; lightmapScale?: number; keyDir?: number[]; fog?: { color: string; density: number };
   palette?: { key: string; complement: string }; cams?: SpaceCam[];
+  grade?: Partial<Record<'split' | 'contrast' | 'sat' | 'vig' | 'lift', number>>;
   dome?: DomeData; outside?: number[][];  // rail ranges [s0, s1] in open air
 }
 export interface Space { data: SpaceData; root: THREE.Group; nodes: Map<string, THREE.Object3D>; detail: { mesh: THREE.Mesh; box: THREE.Box3 }[]; dispose(): void }

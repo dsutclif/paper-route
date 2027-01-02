@@ -77,6 +77,9 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+/** Window light can bake ten times brighter than a room: roll it off so the paper never burns out to white. */
+const knee = (p: number[], q: number) => { const m = Math.max(p[q * 3], p[q * 3 + 1], p[q * 3 + 2]); return m > 5 ? (5 + 2.5 * (1 - Math.exp((5 - m) / 6))) / m : 1; };
+
 export class Dart {
   readonly root = new THREE.Group();
   private mat: THREE.ShaderMaterial;
@@ -153,7 +156,7 @@ export class Dart {
     const u = Math.max(0, Math.min(P.length - 1.001, s / (d.probeStep ?? 1))), i = Math.floor(u), f = u - i, a = P[i], b = P[i + 1] ?? a;
     const k = dt ? 1 - Math.exp(-dt / 0.15) : 1;
     for (let q = 0; q < 6; q++) for (let c = 0; c < 3; c++) {
-      const v = a[q * 3 + c] + (b[q * 3 + c] - a[q * 3 + c]) * f, cur = this.cube[q].getComponent(c);
+      const v = knee(a, q) * a[q * 3 + c] * (1 - f) + knee(b, q) * b[q * 3 + c] * f, cur = this.cube[q].getComponent(c);
       this.cube[q].setComponent(c, cur + (v - cur) * k);
     }
   }
