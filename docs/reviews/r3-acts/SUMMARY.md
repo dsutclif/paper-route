@@ -25,3 +25,18 @@ Both: an act banner (place, hour, title), hint on a dark slip that leaves after 
 
 ## Difficulty, measured
 `tools/human.ts` flies late, noisy taps (sigma 70 ms, 0.10 m) along the widest route. Before the changes: act 1 0.39 deaths per run, library 0.93. Act 1 after: 0.35.
+
+# Round 2 (session 11)
+| Line | Act 1 | Library |
+|---|---|---|
+| 1 Readability | 3.5 | 3.5 |
+| 2 Material richness | 3.5, 3.5 | 4.0, 4.0 |
+| 3 Lighting and mood | 3.5 | 4.0 |
+| 4 Level design | 3.0 | 3.5 |
+| 6 Story and vibe | 3.5 | 3.5 |
+| 8 Brief fidelity | 3.5 | 4.0 |
+| 9 Comfort | 3.5 | 3.5 |
+
+Every line rose or held; still under 4 on most, so R3 is NOT passed. Two look rounds are used up (SPEC limit): the gap is logged and work moves on.
+Fixed after this round (in the final bakes started in session 11, not re-scored): ceiling board joints in the attic, shutter louvres as painted lines (the black smears were slats thinner than a lightmap texel), a striped awning and lamps on the payoff window, rug layers 8-10 mm apart (the library saw-tooth was z-fighting), a pale book bar against the green stacks, portrait FOV 88 -> 80.
+Gap for R6: a real peak in the middle of act 1; a line of the letter during flight; brighter walls in the library's closing city; the hint over the washing line.

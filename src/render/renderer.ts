@@ -49,5 +49,5 @@ export class AutoRes {
 export function fovFor(aspect: number) {
   const a0 = 9 / 19.5, a1 = 19.5 / 9;
   const t = Math.min(1, Math.max(0, (Math.log(aspect) - Math.log(a0)) / (Math.log(a1) - Math.log(a0))));
-  return 88 + (55 - 88) * t;
+  return 80 + (55 - 80) * t;
 }

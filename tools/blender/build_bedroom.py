@@ -62,6 +62,17 @@ for s in (-1, 1):
         f = lib.boxes('rooflight', fr, tile=1.0, bevel=0.008)
         f.data.transform(M)
         add(f, white, 0.8)
+    sl = []                                          # ceiling boards: dark joints along the room, broken at the roof windows
+    for i in range(1, 15):
+        x = -SL / 2 + i * SL / 15
+        cuts = [(y - YM - w / 2 - 0.08, y - YM + w / 2 + 0.08) for y, w, ln in SKY] if s > 0 and abs(x + 0.1) < SKY[0][2] / 2 + 0.1 else []
+        a = -RL / 2
+        for c0, c1 in cuts + [(RL / 2, 0)]:
+            sl.append(((0.012, c0 - a, 0.004), (x, (a + c0) / 2, 0.081 * s)))
+            a = c1
+    sl = lib.boxes('ceiljoint', sl, bevel=0)
+    sl.data.transform(M)
+    dress(sl, flat('joint', (0.07, 0.03, 0.015), rough=0.95, metal=0.01))
     n = int(RL / 0.2)                                # knee wall: one painted face (one lightmap island) with groove strips
     add(lib.box('boards', (0.03, RL, KZ), (s * (HW - 0.015), YM, KZ / 2), bevel=0), teal, 1.2)
     dress(lib.boxes('grooves', [((0.004, 0.014, KZ - 0.2), (s * (HW - 0.031), Y0 + i * RL / n, KZ / 2 + 0.05)) for i in range(1, n)], bevel=0), groove)
@@ -317,7 +328,17 @@ kit.cut(ew, [lib.box('cut', (EW, 1, EZ1 - EZ0), (0, EY, (EZ0 + EZ1) / 2), bevel=
 add(ew, c.m['stucco'], 0.9)
 add(lib.boxes('endcase', [((0.18, 0.5, EZ1 - EZ0 + 0.25), (s * (EW / 2 + 0.08), EY + 0.1, (EZ0 + EZ1) / 2)) for s in (-1, 1)] + [((EW + 0.5, 0.56, 0.2), (0, EY + 0.1, EZ1 + 0.09)), ((EW + 0.6, 0.7, 0.1), (0, EY + 0.05, EZ0 - 0.05)), ((EW + 0.8, 0.5, 0.12), (0, EY + 0.02, EZ1 + 0.28))], tile=1, bevel=0.016), white, 1.3)
 for s in (-1, 1):                                    # shutters folded back
-    add(lib.boxes('shutter', [((0.72, 0.05, EZ1 - EZ0), (s * (EW / 2 + 0.55), EY - 0.05, (EZ0 + EZ1) / 2))] + [((0.56, 0.02, 0.05), (s * (EW / 2 + 0.55), EY - 0.085, EZ0 + 0.16 + 0.11 * k)) for k in range(15)], bevel=0.005), teal, 1.0)
+    add(lib.boxes('shutter', [((0.72, 0.05, EZ1 - EZ0), (s * (EW / 2 + 0.55), EY - 0.05, (EZ0 + EZ1) / 2))], bevel=0.005), teal, 1.6)
+    dress(lib.boxes('louvre', [((0.54, 0.006, 0.018), (s * (EW / 2 + 0.55), EY - 0.077, EZ0 + 0.18 + 0.11 * k)) for k in range(15)], bevel=0), groove)
+for k in range(9):                                   # a striped awning: the one house that is awake, seen from three roofs away
+    q = kit.Quads(1)
+    x0, x1, ya, yb = -1.53 + 0.34 * k, -1.19 + 0.34 * k, EY - 0.95, EY
+    q.face([(x0, ya, 3.78), (x1, ya, 3.78), (x1, yb, 4.35), (x0, yb, 4.35)])
+    q.face([(x0, ya, 3.56), (x1, ya, 3.56), (x1, ya, 3.78), (x0, ya, 3.78)])
+    add(q.build('awning'), flat('awn1' if k % 2 else 'awn0', (0.70, 0.64, 0.52) if k % 2 else (0.55, 0.11, 0.06), rough=0.9), 1.2)
+col('awning', (3.06, 0.95, 0.5), (0, EY - 0.47, 3.95))
+for s in (-1, 1):
+    lib.point((s * 1.25, EY - 0.45, 3.35), power=110, color=(1.0, 0.60, 0.28), radius=0.1)
 c.box('stone', (15.2, 0.5, 0.3), (0, EY - 0.05, 6.6))
 c.box('stone', (15.1, 0.24, 0.2), (0, EY - 0.05, 0.55))
 c.box('stone', (15.3, 0.7, 0.2), (0, EY - 0.1, 8.5))

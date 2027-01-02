@@ -45,6 +45,7 @@ export function step(st: State, cmd: Cmd, c: Course, radius = T.RADIUS) {
   for (const a of c.data.air ?? []) if (st.s > a.s0 && st.s < a.s1) {
     if (Math.abs(st.x) > a.x) st.vx -= Math.sign(st.x) * (Math.abs(st.x) - a.x) * 22 * dt;
     if (st.y > a.top) st.vy -= (st.y - a.top) * 22 * dt;
+    if (a.bottom && st.y < -a.bottom) st.vy += (-a.bottom - st.y) * 30 * dt; // warm air off the street holds a sinking letter up
   }
   if (cmd.steer !== undefined) st.vx += (cmd.steer - st.vx) * Math.min(1, dt / 0.12); // one-thumb mode: the line is flown for you
   else if (cmd.hold && cmd.holdSide) st.vx += (cmd.holdSide * T.SIDE_HOLD - st.vx) * Math.min(1, dt / 0.25);

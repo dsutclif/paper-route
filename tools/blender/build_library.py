@@ -225,7 +225,7 @@ dress(lib.boxes('balusters', [((0.022, 0.022, 0.92), (-HW + 1.28, A1 + 0.6 + 0.2
 
 
 def rug(y0, y1, w):
-    for nm, dw, z, c in (('b', 0, 0.006, (0.20, 0.05, 0.035)), ('g', 0.18, 0.009, (0.42, 0.28, 0.11)), ('f', 0.24, 0.012, (0.05, 0.085, 0.06))):
+    for nm, dw, z, c in (('b', 0, 0.006, (0.20, 0.05, 0.035)), ('g', 0.18, 0.016, (0.42, 0.28, 0.11)), ('f', 0.24, 0.026, (0.05, 0.085, 0.06))):
         add(lib.box('rug_' + nm, (w - dw, y1 - y0 - dw, 0.012), (0, (y0 + y1) / 2, z), tile=1.0, bevel=0), lib.flat_material('rug_' + nm, c, rough=0.97), 1.2 if nm == 'f' else 0.4)
 
 
@@ -328,7 +328,7 @@ col('island', (0.86, IY1 - IY0 + 0.14, IH + 0.1), (0, (IY0 + IY1) / 2, (IH + 0.1
 # 6. second canyon: a book doorway, 7. then books pushed out from both shelves
 for s in (-1, 1):
     stack(f'pier{s}', s * 1.22, 55.0, 0, 1.95, 0.9, 20 + s, yaw=0.08)
-ob.tome((3.3, 0.55, 0.15), (0, 55.0, 2.18), 0.03, GREEN, 5)
+ob.tome((3.3, 0.55, 0.15), (0, 55.0, 2.18), 0.03, (0.62, 0.50, 0.30), 5)
 col('lintel', (3.3, 0.55, 0.15), (0, 55.0, 2.18))
 for s, z0 in ((-1, 1.62), (1, 2.5), (1, 0.55)):
     for k in range(4):
