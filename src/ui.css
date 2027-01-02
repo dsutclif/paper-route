@@ -22,7 +22,10 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .link { min-height: 48px; min-width: 48px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
 
-#hint { align-self: start; margin-top: 15vh; justify-self: center; text-align: center; color: #fff6e0; font-size: 16px; line-height: 1.45; text-shadow: 0 1px 6px rgb(0 0 0 / .8); transition: opacity .5s; max-width: 30em; }
+#banner { align-self: start; margin-top: 13px; justify-self: center; text-align: center; color: #fff6e0; font-size: 14px; text-shadow: 0 1px 6px rgb(0 0 0 / .8); transition: opacity .5s; pointer-events: none; }
+#banner .hand { color: #fff6e0; font-size: 30px; line-height: 1.05; }
+@media (orientation: portrait) { #banner { margin-top: 44px; } }
+#hint { align-self: start; margin-top: max(86px, 21vh); background: rgb(28 24 38 / .5); padding: 7px 14px 4px; border-radius: 3px; justify-self: center; text-align: center; color: #fff6e0; font-size: 16px; line-height: 1.45; text-shadow: 0 1px 6px rgb(0 0 0 / .8); transition: opacity .5s; max-width: 30em; }
 #hud { align-self: start; display: flex; justify-content: flex-end; align-items: center; gap: 12px; transition: opacity .3s; }
 #route { flex: 1; max-width: 240px; height: 0; border-top: 2px dashed rgb(255 244 220 / .5); position: relative; margin-right: auto; }
 #route i { position: absolute; top: -8px; left: 0; width: 15px; height: 13px; margin-left: -8px; background: #fff3da; clip-path: polygon(0 0, 100% 50%, 0 100%, 24% 50%); }

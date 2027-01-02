@@ -197,9 +197,17 @@ class City:
             o = kit.sheet_mesh('g', rows, cols=max(4, int(w * 18)), seed=i + int(y), waves=1.5 if w > 0.8 else 1.1, fold=0.045 if w > 0.8 else 0.022)
             nm = f'anim_{name}{i}'
             o.name = nm
+            stripe = None
+            if len(rgb) == 2:                            # woven stripes: two cloth colours on alternate columns
+                rgb, stripe = rgb
             pegs = lib.boxes('pegs', [((0.02, 0.035, 0.07), (s * h * 0.72, 0, 0.0)) for s in (-1, 1)], bevel=0)
             m = lib.flat_material(f'cloth{i}{name}', rgb, rough=0.92)
             lib.assign(o, m)
+            if stripe:
+                o.data.materials.append(lib.flat_material(f'cloths{i}{name}', stripe, rough=0.92))
+                nc = max(4, int(w * 18))
+                for k, p in enumerate(o.data.polygons):
+                    p.material_index = 1 if (k % nc) % 4 == 1 else 0
             lib.assign(pegs, lib.flat_material('peg', (0.5, 0.34, 0.18), rough=0.8))
             o = kit.join([o, pegs], nm)
             o.location = (cx, y, z)

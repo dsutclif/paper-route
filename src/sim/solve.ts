@@ -45,3 +45,9 @@ export function solve(c: Course, radius = T.RADIUS + 0.07, s0 = c.start, t0 = 0,
   }
   return { ok: false, reach, blocked: 'timeout', taps: [], seconds: 0, minWidth };
 }
+
+/** The most comfortable route: the widest margin that still gets through (bots, one-thumb line, human model). */
+export function solveWide(c: Course, s0 = c.start, t0 = 0, beam = 300): Solution & { margin: number } {
+  for (const m of [0.24, 0.19, 0.15, 0.11]) { const r = solve(c, T.RADIUS + m, s0, t0, beam); if (r.ok) return { ...r, margin: m }; }
+  return { ...solve(c, T.RADIUS + 0.07, s0, t0, beam), margin: 0.07 };
+}

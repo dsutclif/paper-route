@@ -26,9 +26,10 @@ flat = lib.flat_material
 Y0, YW, HW, KZ, RZ = -1.8, 14.0, 2.5, 1.3, 3.75    # room back, window wall, half width, knee wall, ridge
 SUN = (-0.80, 0.16, -0.42)
 plaster = lib.ph_material('plastered_wall_03', tint=(0.80, 0.72, 0.66))
-plaster2 = lib.ph_material('plastered_wall_03', tint=(0.62, 0.60, 0.66))
+plaster2 = lib.ph_material('plastered_wall_03', tint=(0.92, 0.80, 0.66))
 floor_m = lib.ph_material('wood_floor_worn', tint=(0.92, 0.76, 0.62))
 oak = lib.ph_material('oak_wood_planks', tint=(0.62, 0.48, 0.36))
+ceilb = lib.ph_material('oak_wood_planks', tint=(1.15, 0.98, 0.80))
 white = flat('whitewood', (0.60, 0.57, 0.50), rough=0.5)
 teal = flat('tealboard', (0.115, 0.215, 0.225), rough=0.6)
 groove = flat('groove', (0.02, 0.035, 0.04), rough=0.9, metal=0.01)
@@ -52,7 +53,7 @@ for s in (-1, 1):
     if s > 0:
         kit.cut(b, [lib.box('cut', (ln, w, 1), (-0.1, y - YM, 0), bevel=0) for y, w, ln in SKY], 2.0)
     b.data.transform(M)
-    add(b, plaster, 0.9)
+    add(b, ceilb, 1.1)
     if s > 0:
         fr = []
         for y, w, ln in SKY:
@@ -84,8 +85,9 @@ for s in (-1, 1):                                    # the two casements stand o
     add(leaf, white, 1.1)
     col(f'casement{s}', (0.16, lw, lh), (s * (WW / 2 + 0.07), YW + 0.34 + lw / 2, WZ0 + lh / 2))
     cur = kit.sheet_mesh('curtain', [(-2.0 * k / 8, -0.27 + 0.02 * k, 0.27 - 0.02 * k if k < 5 else 0.17 + 0.01 * k) for k in range(9)], cols=16, fold=0.05, waves=4.2, seed=9 + s)
+    cur.data.flip_normals()                          # seen from the room
     cur.location = (s * 1.08, YW - 0.12, 2.98)
-    add(cur, flat('curtain', (0.62, 0.36, 0.20), rough=0.95), 0.9)
+    add(cur, flat('curtain', (0.66, 0.34, 0.17), rough=0.95), 1.3)
 dress(lib.box('rod', (2.9, 0.025, 0.025), (0, YW - 0.12, 3.0), bevel=0.006), brass)
 
 # ------------------------------------------------ furniture (left = bed, right = shelf and chair: the middle is air)
@@ -158,6 +160,20 @@ prop('dutch_ship_medium', (0, SY, SZ + 0.07), math.radians(68), 0.14, 0.036, wei
 col('ship_hull', (0.34, 0.74, 0.2), (0, SY, SZ + 0.1))
 col('ship_sails', (0.3, 0.66, 0.5), (0, SY, SZ + 0.5))
 dress(lib.boxes('strings', [((0.006, 0.006, 2.98 - SZ - 0.5), (0, SY + d, (2.98 + SZ + 0.5) / 2)) for d in (-0.16, 0.16)], bevel=0), iron)
+# second beat: an old trunk piled with books on the left, a paper lantern hung low on the right, the window between them
+TX, TY = -1.02, 11.0
+add(lib.boxes('trunk', [((1.0, 0.6, 0.62), (TX, TY, 0.33)), ((1.04, 0.64, 0.1), (TX, TY, 0.69))], tile=0.9, bevel=0.02), oak, 1.4)
+add(lib.boxes('trunkstrap', [((0.07, 0.66, 0.76), (TX + q * 0.33, TY, 0.37)) for q in (-1, 1)] + [((0.16, 0.03, 0.14), (TX, TY - 0.325, 0.6))], tile=1, bevel=0.008), flat('strap', (0.20, 0.085, 0.04), rough=0.6), 1.2)
+pile(TX - 0.05, TY, 0.74, 17, 12, (0.5, 0.66))
+col('trunk', (1.0, 0.6, 0.74), (TX, TY, 0.37))
+col('trunk_books', (0.6, 0.3, 0.68), (TX - 0.05, TY, 1.08))
+LX, LZ = 0.92, 2.02
+lantern_p = flat('lantern', (1, 0.82, 0.56), emit=(1.0, 0.62, 0.30), emit_strength=5)
+for o in kit.paper_lantern(0.3, (LX, TY, LZ), lantern_p, flat('bamboo', (0.36, 0.21, 0.09), rough=0.7)):
+    st.plain.append(o)
+dress(lib.box('lcord', (0.008, 0.008, 0.9), (LX, TY, LZ + 0.72), bevel=0), iron)
+lib.point((LX, TY, LZ - 0.45), power=70, color=(1.0, 0.66, 0.36), radius=0.25)
+col('lantern', (0.52, 0.52, 0.52), (LX, TY, LZ))
 # fairy lights swagged from beam to beam, pinned stamps, a pendant over the desk
 bulbs, wire = [], []
 ys = (1.2, 4.4, 7.6, 10.8, 13.9)
@@ -206,11 +222,12 @@ for k, s in enumerate((1, -1)):
 c.box('clay', (13.4, 0.26, 0.14), (0, 50.4, 2.2))
 
 # 1. washing: under the sheets, or thread the gap
-WL = [('sheet', -1.75, 1.35, 1.15, (0.66, 0.62, 0.55)), ('shirt', -0.62, 0.62, 0.72, (0.50, 0.13, 0.09)), ('sheet', 0.42, 1.0, 1.05, (0.18, 0.33, 0.42)), ('socks', 1.15, 0.12, 0.34, (0.60, 0.40, 0.12)), ('socks', 1.36, 0.12, 0.34, (0.60, 0.40, 0.12)), ('sheet', 2.35, 1.1, 1.25, (0.58, 0.42, 0.34))]
+WL = [('sheet', -1.75, 1.35, 1.15, ((0.70, 0.64, 0.55), (0.55, 0.13, 0.09))), ('shirt', -0.62, 0.62, 0.72, (0.50, 0.13, 0.09)), ('sheet', 0.42, 1.0, 1.05, (0.18, 0.33, 0.42)), ('socks', 1.15, 0.12, 0.34, (0.60, 0.40, 0.12)), ('socks', 1.36, 0.12, 0.34, (0.60, 0.40, 0.12)), ('sheet', 2.35, 1.1, 1.25, ((0.66, 0.50, 0.24), (0.68, 0.62, 0.52)))]
 c.washing('wash', -2.9, 3.1, 20.6, 2.75, WL, z_floor=0.3)
 # 2. the chimney gate, set off to the left
 c.chimney(-2.15, 35.2, 0.1, 2.55, 1.5, 0.75, 3, 'brick', 'chim_l')
 c.chimney(0.95, 35.2, 0.1, 2.75, 1.7, 0.75, 4, 'brick2', 'chim_r')
+c.chimney(3.3, 35.2, 0.1, 2.35, 1.15, 0.75, 2, 'brick', 'chim_s')     # the narrow way: a stamp in the slot
 # 3. aerials
 for i, (x, y, h, w) in enumerate(((-1.55, 41.6, 2.5, 1.0), (0.05, 42.2, 2.95, 1.05), (1.6, 41.7, 2.3, 1.0))):
     c.aerial(x, y, 0.1, h, 5, w, col=f'aerial{i}')
@@ -221,6 +238,12 @@ col('cat', (0.24, 0.24, 0.45), (1.75, 50.35, 2.5))
 # 5. the water tank: under it (stamp), or round either side
 c.tank(0, 66.2, 0.6, 2.15, 1.25, 2.1, 'tank')
 c.chimney(2.95, 64.6, 0.6, 1.7, 0.9, 0.7, 2, 'brick2', 'chim_t')
+for x, y in ((-3.6, 47.6), (-0.9, 47.0), (3.3, 47.9), (4.7, 47.2)):     # rooflights and a lead valley break up the slope
+    zc = (y - 45.0) / 5.4 * 2.15
+    c.b.setdefault('lead', []).append(((1.05, 1.35, 0.12), (x, y, zc + 0.05), 0, None, an))
+    g = lib.boxes('rooflight2', [((0.86, 1.16, 0.02), (x, y - 0.045, zc + 0.115), 0, None, an)], bevel=0)
+    dress(g, c.glass)
+c.b.setdefault('lead', []).append(((0.3, 5.7, 0.03), (-5.0, 47.7, 1.1), 0, None, an))
 # roof furniture outside the corridor
 for x, y, z, h in ((-4.2, 18.0, 0.3, 0.8), (4.3, 17.2, 0.3, 0.6), (3.9, 33.0, 0.1, 0.9), (-4.4, 38.6, 0.1, 0.7), (-3.6, 39.2, 0.1, 0.5), (3.7, 39.5, 0.1, 0.8), (-4.0, 62.6, 0.6, 0.8), (4.4, 69.8, 0.6, 0.7), (-3.2, 70.6, 0.6, 0.5)):
     c.vent(x, y, z, h)
@@ -263,7 +286,7 @@ for side in (-1, 1):
     y = 4.0
     while y < 74:
         d = R.uniform(8, 13)
-        top = R.uniform(1.5, 6.5) if side < 0 else R.uniform(-3.2, 0.8)
+        top = R.uniform(1.5, 6.5) if side < 0 else R.uniform(-6.0, -2.6)
         x0, x1 = (-7.4 - R.uniform(8, 11), -7.4) if side < 0 else (7.6, 7.6 + R.uniform(8, 11))
         wall, pitched = R.choice(('brick', 'brick2', 'stucco', 'stucco2')), R.random() < 0.35
         c.building(x0, x1, y, y + d, top, wall, faces='-y+x' if side < 0 else '-y-x', roof=None if pitched else 'gravel', parapet=0 if pitched else 0.45, zwin=-8)
@@ -311,13 +334,27 @@ q.face([(-rx, ry1, rz0), (rx, ry1, rz0), (rx, ry1, rz1), (-rx, ry1, rz1)])
 q.face([(-rx, ry0, rz0), (-rx, ry1, rz0), (-rx, ry1, rz1), (-rx, ry0, rz1)])
 q.face([(rx, ry1, rz0), (rx, ry0, rz0), (rx, ry0, rz1), (rx, ry1, rz1)])
 q.face([(-rx, ry1, rz1), (rx, ry1, rz1), (rx, ry0, rz1), (-rx, ry0, rz1)])
-add(q.build('endroom'), lib.ph_material('plastered_wall_03', tint=(0.80, 0.50, 0.30)), 0.8)
+add(q.build('endroom'), lib.ph_material('plastered_wall_03', tint=(0.95, 0.62, 0.36)), 2.6)
 q = kit.Quads(1.7)
 q.face([(-rx, ry0, rz0), (rx, ry0, rz0), (rx, ry1, rz0), (-rx, ry1, rz0)])
-add(q.build('floor_end'), floor_m, 0.6)
+add(q.build('floor_end'), floor_m, 2.2)
 kit.stamp_picture(add, 0.5, 0.62, (-0.75, ry1 - 0.01, 2.75), '-y', white, 90, 'end')
 dress(kit.lathe('endshade', [(0.06, 0.2), (0.24, 0.0), (0.235, 0.0), (0.05, 0.2)], (0.75, EY + 2.6, 3.1), 20), brass)
 dress(kit.lathe('endbulb', [(0, -0.06), (0.06, -0.02), (0.06, 0.03), (0, 0.08)], (0.75, EY + 2.6, 3.08), 12), glow)
+# the payoff is somebody's kitchen: a table laid for tea, a plant, a dado, books on a shelf
+add(lib.boxes('enddado', [((2 * rx, 0.03, 1.0), (0, ry1 - 0.016, rz0 + 0.5)), ((2 * rx, 0.07, 0.06), (0, ry1 - 0.035, rz0 + 1.02))]
+              + [((0.03, ry1 - ry0, 1.0), (s * (rx - 0.016), (ry0 + ry1) / 2, rz0 + 0.5)) for s in (-1, 1)] + [((0.07, ry1 - ry0, 0.06), (s * (rx - 0.035), (ry0 + ry1) / 2, rz0 + 1.02)) for s in (-1, 1)], bevel=0), teal, 2.2)
+dress(lib.boxes('endgroove', [((0.014, 0.004, 0.96), (-rx + 0.2 * k, ry1 - 0.033, rz0 + 0.5)) for k in range(1, 21)], bevel=0), groove)
+prop('round_wooden_table_01', (-0.35, EY + 3.5, rz0), 0.3, 0.4, weight=1.6)
+prop('painted_wooden_chair_01', (0.75, EY + 3.5, rz0), math.radians(95), 0.3, weight=1.2)
+prop('pachira_aquatica_01', (1.6, EY + 4.0, rz0), 0.5, 0.25, weight=1.0)
+add(lib.boxes('endshelf', [((1.5, 0.2, 0.035), (0.75, ry1 - 0.1, 2.55))], bevel=0.006), oak, 2.0)
+x = 0.06
+while x < 1.3:
+    t = rng.uniform(0.03, 0.055)
+    bm.tome((t, 0.15, rng.uniform(0.2, 0.3)), (x + t / 2, ry1 - 0.1, 2.57 + 0.13), 0, rng.choice(PAL), kit.PLAIN)
+    x += t + 0.004
+lib.point((0.75, EY + 2.5, 3.55), power=260, color=(1.0, 0.66, 0.36), radius=0.2)
 lib.point((0.75, EY + 2.5, 2.9), power=1100, color=(1.0, 0.64, 0.32), radius=0.12)
 for s in (-1, 1):
     cur = kit.sheet_mesh('curtain2', [(-2.0 * k / 8, -0.2, 0.2) for k in range(9)], cols=12, fold=0.05, waves=4, seed=19 + s)
@@ -354,7 +391,7 @@ cams = [('desk', (0, 0.3, 1.33), (0, 8, 1.5)), ('window', (0, 9.6, 1.6), (0, 20,
         ('ridge', (0, 43.4, 2.0), (0, 54, 2.9)), ('tank', (0.3, 57.5, 2.6), (0, 72, 2.1)), ('end', (0, 69.5, 2.1), (0, EY, 2.6)), ('bed', (0.3, 2.2, 1.6), (-2.0, 8, 0.9))]
 info = {
     'speed': 5.0, 'start': 0.3, 'checkpoints': [0.3, 15.6, 44.6, 60.8], 'zone': 'rooftop', 'keyDir': T3(SUN),
-    'stamps': [{'id': 'a', 'pos': T3((-1.0, 28.0, 2.75))}, {'id': 'b', 'pos': T3((1.25, 51.2, 3.05))}, {'id': 'c', 'pos': T3((0, 66.2, 2.1))}],
+    'stamps': [{'id': 'a', 'pos': T3((2.27, 35.2, 1.75))}, {'id': 'b', 'pos': T3((1.25, 51.2, 3.05))}, {'id': 'c', 'pos': T3((0, 66.2, 2.1))}],
     'shafts': [{'c': T3((1.35, y, 2.6)), 'dir': T3(SUN), 'span': T3((0, w * 0.5, 0)), 'stack': T3((-0.3, 0, 0.3)), 'len': 4.2, 'n': 3, 'k': 0.8} for y, w, ln in SKY],
     'fog': {'color': '#e8c6b4', 'density': 0.0068}, 'palette': {'key': '#ffcf9a', 'complement': '#5a74b0'},
     'grade': {'split': 0.22, 'contrast': 0.5, 'sat': 1.35, 'vig': 0.16, 'lift': 0.01},

@@ -207,6 +207,22 @@ def lathe(name, prof, loc, segs=20, mat=None, tile=0.5):
     return ob
 
 
+def paper_lantern(r, loc, mat, rib_mat, ribs=9, segs=30):
+    """A paper globe on bamboo hoops: the skin sags between the hoops, so the glow reads as a made thing. Returns its parts."""
+    prof, hoops = [], []
+    n = ribs * 3
+    for i in range(n + 1):
+        a = math.radians(-76 + 152 * i / n)
+        k = 1 - 0.035 * math.sin(math.pi * (i % 3) / 3) * (1 if i % 3 else 0) * 1.15
+        prof.append((r * math.cos(a) * k, r * 0.94 * math.sin(a)))
+        if i % 3 == 0:
+            hoops.append((r * math.cos(a), r * 0.94 * math.sin(a)))
+    parts = [lathe('lantern', prof, loc, segs, mat)]
+    for q, z in hoops:
+        parts.append(lathe('hoop', [(q + 0.002, z - 0.0035), (q + 0.007, z), (q + 0.002, z + 0.0035)], loc, segs, rib_mat))
+    return parts
+
+
 def disc(name, r, depth, loc, face='-y', segs=32, tile=0.6):
     """Flat round plate facing -y (toward the player) or along +-x."""
     ob = lathe(name, [(0.0, 0.0), (r, 0.0), (r, depth), (0.0, depth)], (0, 0, 0), segs, tile=tile)

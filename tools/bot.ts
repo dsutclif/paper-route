@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { Course, type CourseData } from '../src/sim/course.ts';
 import { newState, step } from '../src/sim/flight.ts';
-import { solve } from '../src/sim/solve.ts';
+import { solve, solveWide } from '../src/sim/solve.ts';
 import { T } from '../src/sim/tuning.ts';
 
 let fail = 0;
@@ -20,13 +20,13 @@ const ids = args.length ? args : readdirSync('public/spaces').filter((f) => f.en
 for (const id of ids) {
   const c = new Course(JSON.parse(readFileSync(`public/spaces/${id}.json`, 'utf8')) as CourseData);
   if (process.argv.includes('--write')) { // one-thumb mode follows this: the solved x per metre, lightly smoothed
-    const r = solve(c, undefined, c.start, 0, 300);
+    const r = solveWide(c);
     if (r.ok) {
       const line: number[] = [], st = newState(c);
       let i = 0;
       while (st.alive && !st.done) {
         const tap = r.taps[i] && st.t >= r.taps[i].t - 1e-6 ? r.taps[i++].tap : 0;
-        step(st, { tap, hold: false, holdSide: 0 }, c, T.RADIUS + 0.07);
+        step(st, { tap, hold: false, holdSide: 0 }, c, T.RADIUS + r.margin);
         const m = Math.round(st.s); if (line[m] === undefined) line[m] = Number(st.x.toFixed(2));
       }
       for (let k = 0; k < line.length; k++) line[k] ??= line[k - 1] ?? 0;

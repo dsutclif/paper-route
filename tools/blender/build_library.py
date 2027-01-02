@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import bpy
 from mathutils import Matrix, Vector
 import lib, kit
+from city import City
 
 DRAFT = '--draft' in sys.argv
 rng = random.Random(7)
@@ -248,17 +249,26 @@ def stack(name, cx, y, z0, top, w, seed, wy=(0.34, 0.46), yaw=0.12):
 # 1. the fallen atlas jammed across the canyon: under it or over it. 2-3. stacks filling one half, then the other
 ob.tome((1.74, 0.62, 0.17), (-0.86, 8.5, 1.505), 0.02, RED, 2)     # two atlases end to end, so the titles stay sharp
 ob.tome((1.70, 0.56, 0.15), (0.88, 8.52, 1.495), -0.025, (0.42, 0.27, 0.09), 1)
+for cx, cy, cz, ln, wd, rz in ((-0.86, 8.5, 1.59, 1.74, 0.62, 0.02), (0.88, 8.52, 1.57, 1.70, 0.56, -0.025)):
+    g = []
+    for k, o in ((0.035, 0.014), (0.062, 0.005)):        # double rule round the cover
+        g += [((ln - 2 * k, o, 0.004), (0, q * (wd / 2 - k), 0.002)) for q in (-1, 1)] + [((o, wd - 2 * k, 0.004), (q * (ln / 2 - k), 0, 0.002)) for q in (-1, 1)]
+    g += [((0.34, 0.01, 0.004), (0, q * 0.09, 0.002)) for q in (-1, 1)] + [((0.2, 0.05, 0.004), (0, 0, 0.002))]
+    g += [((0.09, 0.09, 0.007), (qx * (ln / 2 - 0.045), qy * (wd / 2 - 0.045), 0.002)) for qx in (-1, 1) for qy in (-1, 1)]
+    o = lib.boxes('gilt', g, bevel=0)
+    o.data.transform(Matrix.Translation((cx, cy, cz)) @ Matrix.Rotation(rz, 4, 'Z'))
+    dress(o, brass)
 col('atlas', (3.5, 0.62, 0.17), (0, 8.5, 1.5))
 stack('stack_r', 0.92, 15.5, 0, 2.1, 1.45, 3)
 stack('stack_l', -0.92, 22.0, 0, 2.4, 1.45, 5)
 # 4. hall: globe lamps on long rods swinging across the line
 for i, (x, y, z, ph) in enumerate(((0.5, 30.0, 2.3, 0.0), (1.9, 46.0, 2.2, 0.35))):
     top = HH - 1.42
-    gl = kit.lathe('g', [(0.0, -0.25), (0.14, -0.21), (0.235, -0.09), (0.25, 0.0), (0.235, 0.09), (0.14, 0.21), (0.05, 0.25)], (x, y, z), 32, opal)
+    gl = kit.paper_lantern(0.25, (x, y, z), opal, brass)
     cap = kit.lathe('c', [(0.0, 0.34), (0.05, 0.33), (0.06, 0.27), (0.13, 0.215), (0.0, 0.2)], (x, y, z), 14, brass)
     rod = lib.box('r', (0.022, 0.022, top - z - 0.3), (x, y, (top + z + 0.3) / 2), bevel=0)
     lib.assign(rod, brass)
-    o = kit.join([gl, cap, rod], f'anim_lamp{i}')
+    o = kit.join([*gl, cap, rod], f'anim_lamp{i}')
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.data.transform(Matrix.Translation((-x, -y, -top)))
     o.location = (x, y, top)
@@ -423,10 +433,24 @@ w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.55, 0.68, 0.9
 w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.35
 
 # skies: cards the runtime paints with the evening city (name sky_*), hidden from the bake
-skies = [lib.boxes('sky_end', [((26, 0.05, 15), (0, L + 11, 3.2))], bevel=0), lib.boxes('sky_side', [((0.05, 44, 18), (HW + 9, 37.5, 5.0))], bevel=0)]
-for s in skies:
-    lib.assign(s, lib.flat_material('skycard', (1, 0.8, 0.6), emit=(1.0, 0.8, 0.6), emit_strength=1))
-    s.hide_render = True
+skies = []
+st = kit.Stage()
+st.static, st.plain = static, plain
+c = City(st, 9, lit=0.4)
+R = random.Random(12)
+for x0, y0, w_, d, top in [(-15, 84, 10, 9, -1.6), (-4.5, 86, 9, 10, -3.2), (5, 84, 11, 9, -0.6), (-26, 90, 11, 12, 3.5), (17, 88, 12, 12, 4.5), (-15, 100, 9, 9, 3.2), (-5.5, 103, 8, 9, 0.8), (3.5, 101, 9, 9, 5.0), (13, 104, 9, 9, 8.5), (-30, 110, 14, 10, 10), (-14, 116, 12, 10, 8.5), (0, 118, 9, 10, 11), (10, 120, 12, 10, 6.5), (24, 112, 14, 10, 13)]:
+    pitched = R.random() < 0.35
+    c.building(x0, x0 + w_, y0, y0 + d, top, R.choice(('brick', 'stucco', 'brick2', 'stucco2')), faces='-y+x-x', pitch=(2.3, 3.2), roof=None if pitched else 'gravel', parapet=0 if pitched else 0.45, zwin=-7)
+    if pitched:
+        c.gable_roof(x0 - 0.2, x0 + w_ + 0.2, y0 - 0.2, y0 + d + 0.2, top, top + 2.2, R.choice(('tiles', 'slate')), 'x')
+    else:
+        c.box('brick2', (1.2, 0.8, 2.2), (x0 + w_ * R.uniform(0.2, 0.8), y0 + 2, top + 1.1))
+    c.ir += [((0.05, 0.05, 2.2), (x0 + w_ * 0.7, y0 + 3, top + 1.1)), ((1.0, 0.04, 0.04), (x0 + w_ * 0.7, y0 + 3, top + 2.1))]
+for y0, d, top in ((24, 9, 4.5), (33.2, 8, 7.0), (41.5, 10, 3.0)):   # across the side street, seen through the hall windows
+    c.building(19, 27, y0, y0 + d, top, R.choice(('brick', 'stucco')), faces='-x', parapet=0.45, zwin=-4, zbot=-8)
+c.flush(0.16)
+c.tank(-1.0, 90, -3.2, 1.8, 1.3, 2.3)
+c.tank(-11, 104, 3.2, 1.8, 1.3, 2.3)
 
 # ------------------------------------------------ rail + invisible bounds
 rail = [(0, 0, 1.45), (0, 8.5, 1.5), (0, 18, 1.55), (0, 25, 1.7), (0.2, 31, 1.95), (0, 37.5, 1.75), (-0.2, 44, 1.85), (0, 50, 1.65), (0, 58, 1.55), (0, 66, 1.9), (0, L, 2.55), (0, L + 3.5, 2.8)]
@@ -461,7 +485,8 @@ shafts.append({'c': T3((0, L, EW[2] + 2.0)), 'dir': T3(SUN), 'span': T3((EW[0] *
 stamps = [{'id': 'a', 'pos': T3((0.95, 12.0, 2.5))}, {'id': 'b', 'pos': T3((1.2, 47.2, 1.75))}, {'id': 'c', 'pos': T3((-1.0, 58.4, 1.2))}]
 pts, rlen = kit.rail_points(rail, 1.0)
 info = {
-    'speed': 4.5, 'start': 0.5, 'checkpoints': [0.5, 25.5, 51.0], 'zone': 'library', 'stamps': stamps, 'shafts': shafts, 'sky': 'evening',
+    'speed': 4.5, 'start': 0.5, 'checkpoints': [0.5, 25.5, 51.0], 'zone': 'library', 'stamps': stamps, 'shafts': shafts, 'outside': [[74.2, 99]],
+    'dome': {'name': 'dawn', 'sunU': 0.5996, 'sunYaw': 24, 'gain': 1.9, 'haze': '#f0b48a', 'far': ['#c08a78', '#94646a', '#6a4a5c'], 'lit': '#ffe0a0'},
     'keyDir': T3(SUN), 'fog': {'color': '#4a4234', 'density': 0.017}, 'palette': {'key': '#f0a050', 'complement': '#1f3a2c'},
     'cams': [{'name': n, 'pos': T3(p), 'look': T3(k)} for n, p, k in cams],
 }

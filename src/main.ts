@@ -11,7 +11,7 @@ import { Dart } from './render/dart.ts';
 import { Course, animAngle } from './sim/course.ts';
 import { newState, step, worldPos, type Cmd, type State } from './sim/flight.ts';
 import { newFrame } from './sim/rail.ts';
-import { solve } from './sim/solve.ts';
+import { solveWide } from './sim/solve.ts';
 import { T } from './sim/tuning.ts';
 import { Input } from './input.ts';
 import { GameAudio } from './audio/audio.ts';
@@ -104,9 +104,9 @@ type Mode = 'title' | 'fly' | 'dead' | 'done' | 'paused';
 async function play() {
   const one = q.get('space'), route: Act[] = one ? [ACTS.find((a) => a.id === one) ?? { ...ACTS[0], id: one }] : ROUTE;
   let idx = one ? 0 : Math.min(save.act, route.length - 1), busy = false;
-  let g!: Stage, st!: State, mode: Mode = 'title', check = 0, auto: ReturnType<typeof solve> | null = null, autoI = 0;
+  let g!: Stage, st!: State, mode: Mode = 'title', check = 0, auto: ReturnType<typeof solveWide> | null = null, autoI = 0;
   let acc = 0, last = performance.now(), modeT = 0, camY = 0, bank = 0, pitch = 0, fade = 1, clock = 0, near = 0, folds = 1, taken = 0, frames = 0;
-  let drop = 0; const at: [number, number, number] = [0, 0, 0]; // how far the crumpled letter can fall before something is under it
+  let flaps = 0, drop = 0; const at: [number, number, number] = [0, 0, 0]; // how far the crumpled letter can fall before something is under it
   const prev = { s: 0, x: 0, y: 0 }, cmd: Cmd = { tap: 0, hold: false, holdSide: 0 };
 
   const settings = () => { audio.setMuted(save.mute); input.oneButton = save.oneButton; };
@@ -139,10 +139,11 @@ async function play() {
   function begin() {
     const c = g.course;
     check = Number(q.get('s') ?? c.start); folds = 1; taken = 0; g.stamps.reset();
-    auto = q.get('auto') ? solve(c, T.RADIUS + 0.07, check, 0, 300) : null; autoI = 0;
+    auto = q.get('auto') ? solveWide(c, check) : null; autoI = 0;
     if (auto) clock = 0;
     fade = 1; spawn();
     ui.flying((c.data.stamps ?? []).length, c.checkpoints.slice(1).map((x) => x / c.rail.length), !save.flew);
+    ui.banner(g.act); flaps = 0;
     const nx = route[idx + 1]; if (nx) setTimeout(() => warmSpace(nx.id), 3000); // network only: no parsing hitch in flight
   }
   function pause() { if (mode === 'fly' || mode === 'title') { if (mode === 'fly') { mode = 'paused'; audio.suspend(); } ui.pauseSheet(mode === 'paused'); } }
@@ -176,7 +177,7 @@ async function play() {
       else input.read(cmd);
       const line = c.data.line;
       cmd.steer = input.oneButton && !auto && line ? (line[Math.min(line.length - 1, Math.round(st.s + 0.9))] - st.x) * 2.6 : undefined;
-      if (cmd.tap) { dart.flap(); audio.flap(cmd.tap === 1 ? -1 : 1); buzz(8); }
+      if (cmd.tap) { if (++flaps === 6) ui.learned(); dart.flap(); audio.flap(cmd.tap === 1 ? -1 : 1); buzz(8); }
       step(st, cmd, c);
       if (st.stamps !== taken) { taken = st.stamps; audio.checkpoint(); buzz(20); }
       if (st.nearMiss > near) { near = st.nearMiss; audio.nearMiss(); }

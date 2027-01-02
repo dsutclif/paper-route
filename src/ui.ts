@@ -30,13 +30,14 @@ export class Ui {
   private card = el('div', { id: 'card', cls: 'post hide' });
   private sheet = el('div', { id: 'sheet', cls: 'post hide' });
   private dart = el('i'); private route = el('div', { id: 'route' }); private st: HTMLElement[] = [];
-  private h: UiHooks; private shown = 0;
+  private bannerEl = el('div', { id: 'banner', cls: 'hide' });
+  private h: UiHooks; private shown = 0; private bt = 0;
 
   constructor(h: UiHooks) {
     this.h = h;
     const pb = el('button', { id: 'pauseb', ariaLabel: 'Pause', onclick: () => h.pause() });
     this.hud.append(this.route, pb);
-    this.root.append(this.hud, this.hint, this.title, this.crashEl, this.card, this.sheet);
+    this.root.append(this.hud, this.bannerEl, this.hint, this.title, this.crashEl, this.card, this.sheet);
     document.body.append(this.root);
   }
   private show(e: HTMLElement, on: boolean) { e.classList.toggle('hide', !on); e.inert = !on; }
@@ -51,6 +52,14 @@ export class Ui {
     );
     this.show(this.title, true); this.show(this.hud, false);
   }
+  /** Opens an act: its postmark place and hour, then the handwriting, over the first safe seconds. */
+  banner(act: Act) {
+    this.bannerEl.replaceChildren(el('span', {}, `${act.place} · ${act.time}`), el('div', { cls: 'hand' }, act.name));
+    this.show(this.bannerEl, true);
+    clearTimeout(this.bt); this.bt = window.setTimeout(() => this.show(this.bannerEl, false), 2600);
+  }
+  /** Two good taps and the lesson is over. */
+  learned() { this.show(this.hint, false); }
   flying(stamps: number, checks: number[], first: boolean) {
     for (const e of [this.title, this.crashEl, this.card, this.sheet]) this.show(e, false);
     for (const s of this.st) s.remove();
@@ -69,6 +78,7 @@ export class Ui {
     this.st.forEach((s, i) => s.classList.toggle('on', !!(stamps & (1 << i))));
   }
   crash(text: string) {
+    this.show(this.bannerEl, false);
     this.crashEl.replaceChildren(el('div', { cls: 'hand' }, text), el('small', {}, 'Tap to fold it again'));
     this.show(this.crashEl, true); this.show(this.hint, false);
   }
