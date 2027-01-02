@@ -15,6 +15,7 @@ export interface Stamp { pos: V3; id: string }
 export interface CourseData {
   rail: number[][]; colliders: ColliderData[]; speed?: number; start?: number; checkpoints?: number[];
   line?: number[];       // safe lateral offset per metre of rail (tools/bot.ts --write), for one-thumb mode
+  air?: { s0: number; s1: number; x: number; top: number }[]; // open air: a headwind pushes back beyond x / above top
   stamps?: Stamp[]; lifts?: { s0: number; s1: number; x0: number; x1: number; acc: number }[];
 }
 export interface Body {

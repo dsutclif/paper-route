@@ -207,7 +207,7 @@ async function play() {
     dart.pose(st.vx * 0.32, mode === 'fly' ? st.vy * 0.1 - pitch : 0, mode === 'fly' ? 1 : 0.2, dt, mode === 'dead');
     fade = Math.max(0, fade - dt * 3);
     grade.set('fade', mode === 'done' ? Math.min(0.55, modeT * 0.8) : fade);
-    audio.update({ speed: mode === 'fly' ? st.speed : 0, vy: st.vy * 3, held: cmd.hold, indoor: 1, danger: 0, dt });
+    audio.update({ speed: mode === 'fly' ? st.speed : 0, vy: st.vy * 3, held: cmd.hold, indoor: (g.space.data.outside ?? []).some(([a, b]) => st.s > a && st.s < b) ? 0 : 1, danger: 0, dt });
     draw(g, mode === 'fly' ? st.t : clock, dt, taken);
     ui.progress(st.s / g.course.rail.length, taken);
     if (++frames === 10) w.__ready = { ...stats };

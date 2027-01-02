@@ -33,7 +33,9 @@ for (const a of manifest.assets) {
   let n = 0;
   if (a.source === 'polyhaven') {
     const files = await json(`https://api.polyhaven.com/files/${a.id}`);
-    if (a.kind === 'hdri') {
+    if (a.kind === 'sky') { // tonemapped panorama for the sky dome (tools/sky.mjs cuts it down)
+      n += await get(files.tonemapped.url, path.join(dir, `${a.id}.jpg`));
+    } else if (a.kind === 'hdri') {
       const f = files.hdri[res].hdr;
       n += await get(f.url, path.join(dir, `${a.id}_${res}.hdr`));
     } else if (a.kind === 'texture') {

@@ -42,6 +42,10 @@ export function step(st: State, cmd: Cmd, c: Course, radius = T.RADIUS) {
   const sink = cmd.hold ? T.GLIDE_SINK : T.TERMINAL;
   if (st.vy < -sink) st.vy += Math.min(-sink - st.vy, 12 * dt);
   for (const l of c.data.lifts ?? []) if (st.s > l.s0 && st.s < l.s1 && st.x > l.x0 && st.x < l.x1) st.vy = Math.min(2.6, st.vy + l.acc * dt);
+  for (const a of c.data.air ?? []) if (st.s > a.s0 && st.s < a.s1) {
+    if (Math.abs(st.x) > a.x) st.vx -= Math.sign(st.x) * (Math.abs(st.x) - a.x) * 22 * dt;
+    if (st.y > a.top) st.vy -= (st.y - a.top) * 22 * dt;
+  }
   if (cmd.steer !== undefined) st.vx += (cmd.steer - st.vx) * Math.min(1, dt / 0.12); // one-thumb mode: the line is flown for you
   else if (cmd.hold && cmd.holdSide) st.vx += (cmd.holdSide * T.SIDE_HOLD - st.vx) * Math.min(1, dt / 0.25);
   else st.vx *= Math.exp(-dt / T.SIDE_TAU);

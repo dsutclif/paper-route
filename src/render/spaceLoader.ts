@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { spineTexture } from './bookSpines.ts';
 import { skyTexture } from './sky.ts';
+import { makeDome, type DomeData } from './dome.ts';
 import type { CourseData } from '../sim/course.ts';
 
 export interface SpaceCam { name: string; pos: number[]; look: number[] }
@@ -15,6 +16,7 @@ export interface SpaceData extends CourseData {
   id: string; zone?: string; probes?: number[][]; probeStep?: number; shafts?: Shaft[]; sky?: string;
   lightmap?: string; lightmapScale?: number; keyDir?: number[]; fog?: { color: string; density: number };
   palette?: { key: string; complement: string }; cams?: SpaceCam[];
+  dome?: DomeData; outside?: number[][];  // rail ranges [s0, s1] in open air
 }
 export interface Space { data: SpaceData; root: THREE.Group; nodes: Map<string, THREE.Object3D>; detail: { mesh: THREE.Mesh; box: THREE.Box3 }[]; dispose(): void }
 
@@ -40,6 +42,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
       : data.lightmap.endsWith('.ktx2') ? ktx2!.loadAsync(base + data.lightmap) : texLoader.loadAsync(base + data.lightmap),
   ]);
   if (lm) { if (!(lm as THREE.CompressedTexture).isCompressedTexture) lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
+  const dome = data.dome ? await makeDome(data.dome) : null;
   const scale = data.lightmapScale ?? 1;
   // keyDir is the direction the key light travels; the relief patch wants the direction it comes from
   const keyFrom = new THREE.Vector3(...((data.keyDir ?? [0, -1, 0]) as [number, number, number])).normalize().negate();
@@ -107,6 +110,7 @@ export async function loadSpace(id: string, base = './spaces/', anisotropy = 8):
       src.customProgramCacheKey = () => (hasRelief ? 'lm-relief' : 'lm-no-ibl-diffuse');
     }
   });
+  if (dome) { gltf.scene.add(dome); owned.add(dome.geometry); owned.add(dome.material as THREE.Material); owned.add((dome.material as THREE.MeshBasicMaterial).map!); }
   return {
     data, root: gltf.scene, nodes, detail,
     dispose() { for (const x of owned) (x as { dispose(): void }).dispose(); gltf.scene.removeFromParent(); },

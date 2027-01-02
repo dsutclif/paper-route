@@ -337,3 +337,126 @@ def rail_points(rail, step=1.0):
             j += 1
         out.append(raw[j].lerp(raw[j + 1], min(1, (s - cum[j]) / max(1e-9, cum[j + 1] - cum[j]))))
     return out, cum[-1]
+
+
+class Stage:
+    """What every build_<space>.py collects: lightmapped meshes, unbaked metal/glow, moving hazards, colliders."""
+
+    def __init__(self):
+        self.static, self.colliders, self.anims, self.plain, self.sky = [], [], [], [], []
+
+    def col(self, name, size, loc, anim=None, node=None, rot=(0, 0, 0)):
+        import json
+        c = lib.box('col_' + name, size, loc, bevel=0)
+        c.rotation_euler = rot
+        if anim:
+            c['anim'], c['node'] = json.dumps(anim), node
+        c.hide_render = True
+        self.colliders.append(c)
+
+    def add(self, ob, mat, weight=1.0):
+        lib.assign(ob, mat)
+        ob['lm_weight'] = weight
+        self.static.append(ob)
+        return ob
+
+    def dress(self, ob, mat):
+        """Unbaked small metal/glass/emissive piece, lit by the captured env only."""
+        lib.assign(ob, mat)
+        self.plain.append(ob)
+        return ob
+
+    def prop(self, mid, loc, rot_z=0.0, ratio=1.0, scale=1.0, rot=None, keep=None, weight=0.8):
+        """A Poly Haven model. keep = indices of its objects to use (some files are sets laid side by side)."""
+        import os
+        obs = lib.import_gltf(os.path.join(lib.RAW, 'model', mid, mid + '_1k.gltf'), loc=(0, 0, 0))
+        if keep is not None:
+            drop, obs = [o for i, o in enumerate(obs) if i not in keep], [o for i, o in enumerate(obs) if i in keep]
+            for o in drop:
+                bpy.data.objects.remove(o)
+        o = join(obs, mid)
+        bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if keep is not None:   # recentre a piece taken out of a set
+            c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+            zlo = min(v.co.z for v in o.data.vertices)
+            o.data.transform(Matrix.Translation((-c.x, -c.y, -zlo)))
+        M = Matrix.Translation(Vector(loc)) @ (rot.to_4x4() if rot else Matrix.Rotation(rot_z, 4, 'Z')) @ Matrix.Scale(scale, 4)
+        o.data.transform(M)
+        o['kit_used'] = 1
+        if ratio < 1:
+            o.modifiers.new('dec', 'DECIMATE').ratio = ratio
+        o['lm_weight'] = weight
+        self.static.append(o)
+        return o
+
+    def area(self, loc, aim, w, h, power, color=(0.62, 0.82, 1.0)):
+        a = bpy.data.lights.new('area', 'AREA')
+        a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', w, h, power, color
+        o = bpy.data.objects.new('area', a)
+        bpy.context.scene.collection.objects.link(o)
+        o.location, o.rotation_mode = loc, 'QUATERNION'
+        o.rotation_quaternion = Vector(aim).to_track_quat('-Z', 'Y')
+
+
+class Quads:
+    """Free quads and triangles with world-scale UVs that follow each face's own slope (roofs, walls, gables)."""
+
+    def __init__(self, tile=1.0):
+        self.v, self.f, self.uv, self.tile = [], [], [], tile
+
+    def face(self, pts, tile=None):
+        t = tile or self.tile
+        p = [Vector(q) for q in pts]
+        n = (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+        u = Vector((1, 0, 0)) if abs(n.z) > 0.999 else Vector((0, 0, 1)).cross(n).normalized()
+        w = n.cross(u)
+        i = len(self.v)
+        self.v += [tuple(q) for q in p]
+        self.f.append(tuple(range(i, i + len(p))))
+        self.uv += [(q.dot(u) / t, q.dot(w) / t) for q in p]
+
+    def build(self, name):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.v, [], self.f)
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv', [c for uv in self.uv for c in uv])
+        me.update()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
+
+
+def sheet_mesh(name, rows, cols=10, fold=0.035, waves=2.5, seed=0, thick=0.0):
+    """Hanging cloth in the x/z plane, top edge at z=0. rows = [(z, x_left, x_right)] top to bottom. Folds deepen
+    downward. Normals point to +y, the lit side: the letter sees the baked sunlight glowing through the cloth."""
+    import random
+    r = random.Random(seed)
+    ph, ph2 = r.uniform(0, 6), r.uniform(0, 6)
+    z0, z1 = rows[0][0], rows[-1][0]
+    v, f, uv = [], [], []
+    for z, a, b in rows:
+        k = 0.25 + 0.75 * (z0 - z) / max(z0 - z1, 1e-3)
+        for i in range(cols + 1):
+            t = i / cols
+            x = a + (b - a) * t
+            y = k * fold * (math.sin(x * waves * 6.283 + ph) + 0.5 * math.sin(x * waves * 11 + ph2 + z * 2))
+            sag = -0.03 * 4 * t * (1 - t) * (1 - k)
+            v.append((x, y, z + sag))
+            uv.append((x, z))
+    n = cols + 1
+    for j in range(len(rows) - 1):
+        for i in range(cols):
+            f.append((j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(v, [], f)
+    u = me.uv_layers.new(name='UVMap').data
+    for l in me.loops:
+        u[l.index].uv = uv[l.vertex_index]
+    me.update()
+    if me.polygons[0].normal.y < 0:
+        me.flip_normals()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob

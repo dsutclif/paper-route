@@ -1,6 +1,10 @@
 {
   "note": "CC0 assets fetched by tools/fetch-assets.mjs into assets/raw (gitignored). res = download resolution.",
   "assets": [
+    {"id":"qwantani_moonrise_puresky","source":"polyhaven","kind":"sky"},
+    {"id":"kloofendal_48d_partly_cloudy_puresky","source":"polyhaven","kind":"sky"},
+    {"id":"qwantani_sunrise_puresky","source":"polyhaven","kind":"sky"},
+    {"id":"belfast_sunset_puresky","source":"polyhaven","kind":"sky"},
     {"id":"reading_room","source":"polyhaven","kind":"hdri","res":"1k"},
     {"id":"hotel_rooftop_balcony","source":"polyhaven","kind":"hdri","res":"2k"},
     {"id":"kiara_1_dawn","source":"polyhaven","kind":"hdri","res":"2k"},
