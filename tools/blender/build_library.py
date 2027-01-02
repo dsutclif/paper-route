@@ -440,7 +440,7 @@ c = City(st, 9, lit=0.4)
 R = random.Random(12)
 for x0, y0, w_, d, top in [(-15, 84, 10, 9, -1.6), (-4.5, 86, 9, 10, -3.2), (5, 84, 11, 9, -0.6), (-26, 90, 11, 12, 3.5), (17, 88, 12, 12, 4.5), (-15, 100, 9, 9, 3.2), (-5.5, 103, 8, 9, 0.8), (3.5, 101, 9, 9, 5.0), (13, 104, 9, 9, 8.5), (-30, 110, 14, 10, 10), (-14, 116, 12, 10, 8.5), (0, 118, 9, 10, 11), (10, 120, 12, 10, 6.5), (24, 112, 14, 10, 13)]:
     pitched = R.random() < 0.35
-    c.building(x0, x0 + w_, y0, y0 + d, top, R.choice(('brick', 'stucco', 'brick2', 'stucco2')), faces='-y+x-x', pitch=(2.3, 3.2), roof=None if pitched else 'gravel', parapet=0 if pitched else 0.45, zwin=-7)
+    c.building(x0, x0 + w_, y0, y0 + d, top, R.choice(('brick', 'stucco', 'brick2', 'stucco2')), faces='-y+x-x' if y0 < 100 else '-y', pitch=(2.3, 3.2), roof=None if pitched else 'gravel', parapet=0 if pitched else 0.45, zwin=-7)
     if pitched:
         c.gable_roof(x0 - 0.2, x0 + w_ + 0.2, y0 - 0.2, y0 + d + 0.2, top, top + 2.2, R.choice(('tiles', 'slate')), 'x')
     else:
@@ -448,7 +448,7 @@ for x0, y0, w_, d, top in [(-15, 84, 10, 9, -1.6), (-4.5, 86, 9, 10, -3.2), (5, 
     c.ir += [((0.05, 0.05, 2.2), (x0 + w_ * 0.7, y0 + 3, top + 1.1)), ((1.0, 0.04, 0.04), (x0 + w_ * 0.7, y0 + 3, top + 2.1))]
 for y0, d, top in ((24, 9, 4.5), (33.2, 8, 7.0), (41.5, 10, 3.0)):   # across the side street, seen through the hall windows
     c.building(19, 27, y0, y0 + d, top, R.choice(('brick', 'stucco')), faces='-x', parapet=0.45, zwin=-4, zbot=-8)
-c.flush(0.16)
+c.flush(0.18)
 c.tank(-1.0, 90, -3.2, 1.8, 1.3, 2.3)
 c.tank(-11, 104, 3.2, 1.8, 1.3, 2.3)
 
