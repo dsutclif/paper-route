@@ -29,7 +29,7 @@ Play: https://dsutclif.github.io/paper-route/ · Board: https://github.com/users
 | 9 (act 1 built and live, city kit, solver fix) | 2027-01-02 | 15 → 17 | ~13 % (R3 ~2 % of its 20 % cap) |
 | 10 (R3 council, both acts reworked and re-baked, human-error bot) | 2027-01-02 | 17 → 17 | ~13-14 % (R3 ~3 % of its 20 % cap) |
 | 11 (R3 round 2, act fixes, office built to layout) | 2027-01-02 | 18 → 19 | ~14-15 % (R3 ~4 % of its 20 % cap) |
-| 12 (office finished, night act built, both live) | 2027-01-02 | 19 → 20 | ~15-16 % (R4 ~1 % of its 25 % cap) |
+| 12 (office finished, night act built, both live) | 2027-01-02 | 19 → 19 | ~15-16 % (R4 ~1 % of its 25 % cap) |
 
 **Next session start (Doug, 2027-01-01; replaces all earlier versions):** every session ends by bringing up one approval pane. Commit + push START HERE, delete `.tmp/lock`, send a push ("Session N ready: approve the pane"), write one line "Approving this starts session N at HH:MM", then call `update_scheduled_task` once with taskId `paper-route-next` and only `fireAt` = now + 10 minutes (ISO with local offset). That pane is the request: no separate question in chat, and no "press Run now" instructions. If he declines, stop. If it is refused because the time had passed, say so and send it once more. This overrides the "now + 1 minute" step in the task prompt. Don't chain above 85 % of the 5-hour window. `paper-route-resume` is the fallback.
 
