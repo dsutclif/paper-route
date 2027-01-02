@@ -8,7 +8,7 @@ Play: https://dsutclif.github.io/paper-route/ · Board: https://github.com/users
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
-**Waiting on Doug:** only the approval pane that starts session 12 (if it is still open). Otherwise the 3-hourly `paper-route-resume` picks up the work.
+**Waiting on Doug (optional): start session 12 from Scheduled > Paper Route next session > Run now.** Session 11 tried to arm it at 03:28 on 2027-01-02; the app refused because nobody had the run open to approve it, and the phone push did not go out (Remote Control inactive). Otherwise the 3-hourly `paper-route-resume` picks up the work.
 
 **Playable now:** https://dsutclif.github.io/paper-route/ (act 1, attic to rooftops, then the library act, with title, pause, settings and postmark card; `?q=low` for older phones).
 
