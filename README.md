@@ -8,6 +8,8 @@ Play: https://dsutclif.github.io/paper-route/ · Board: https://github.com/users
 
 ## START HERE (hand-off; rewrite this section in place at every hand-off)
 
+**Waiting on Doug (optional): start session 13 from Scheduled > Paper Route next session > Run now.** Session 12 tried to arm it at 07:20 on 2027-01-02; the app refused because nobody had the run open to approve it, and the phone push did not go out (Remote Control inactive). Otherwise the 3-hourly `paper-route-resume` picks up the work.
+
 **Playable now:** https://dsutclif.github.io/paper-route/ (four acts: attic to rooftops, the office, the library, the night roofs to Grandma's table; `?q=low` for older phones).
 
 **For Doug (changes to what you agreed, D14):** your "2d (l/r as well as up down) 1p" is built as first-person flight along an authored route: forward is automatic like Flappy, you steer left/right and up/down by tapping the screen sides, and every act has a real sideways choice. The acts were re-cut so every act crosses a window between inside and outside; the one exception is laundromat → stairwell → subway, a single dive underground.
