@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 const R = 'assets/raw/texture/';
 for (const [src, dst, target, k] of [
-  ['plastered_wall_03', 'plaster_white', [222, 216, 202], 1.5],
-  ['terrazzo_tiles', 'terrazzo_light', [205, 198, 182], 1.35],
+  ['plastered_wall_03', 'plaster_white', [212, 206, 192], 1.0],
+  ['terrazzo_tiles', 'terrazzo_light', [196, 188, 170], 1.35],
 ]) {
   fs.mkdirSync(R + dst, { recursive: true });
   for (const f of fs.readdirSync(R + src)) {

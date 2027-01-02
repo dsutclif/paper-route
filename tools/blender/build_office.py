@@ -554,7 +554,7 @@ pendant(-1.4, DY, 2.4, CH, coral, 0.3, 150)
 st.area((0, C1 + 0.45, 1.95), (0, -1, -0.15), WW, WZ1 - WZ0, 760, (0.90, 0.95, 1.0))
 st.area((0.3, YC, 0.1), (0, 0, 1), 3, 8, 90, (1.0, 0.86, 0.72))
 for y in BAYS:
-    st.area((BW + 0.3, y, 2.45), (-1, 0, -0.1), Z1 - Z0, WB, 620, (0.86, 0.94, 1.0))
+    st.area((BW + 0.3, y, 2.45), (-1, 0, -0.1), Z1 - Z0, WB, 430, (0.86, 0.94, 1.0))
 
 # ------------------------------------------------ 7. outside: a piano on its way up
 PX, PZ, PYY = 0.75, 1.9, 61.8        # off to the right: open air on the left, a stamp in the tight side
@@ -615,7 +615,7 @@ w = bpy.data.worlds.new('world')
 bpy.context.scene.world = w
 w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.62, 0.78, 1.0, 1)
-w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.7
+w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.45
 
 # ------------------------------------------------ rail, bounds, export
 rail = [(0, 0, 1.55), (0, 6.6, 1.65), (0, 14, 1.5), (0, PY, 1.8), (0, MY, 1.85), (0, SY, 1.75), (0, FY, 1.85), (0, 49, 1.75), (0, 54, 1.85), (0, PYY, 1.9), (0, 67.5, 1.75), (0, 72, 1.65)]
@@ -639,7 +639,7 @@ info = {
     'stamps': [{'id': 'a', 'pos': T3((0.94, MY, 1.75))}, {'id': 'b', 'pos': T3((0.75, FY, 2.3))}, {'id': 'c', 'pos': T3((1.95, PYY, 1.9))}],
     'shafts': [{'c': T3((BW - 0.1, y, 2.6)), 'dir': T3(SUN), 'span': T3((0, 1.5, 0)), 'stack': T3((0, 0, 0.55)), 'len': 6.5, 'n': 3, 'k': 0.5} for y in BAYS],
     'fog': {'color': '#d5e2e6', 'density': 0.006}, 'palette': {'key': '#fff0cf', 'complement': '#3f8f88'},
-    'grade': {'split': 0.16, 'contrast': 0.4, 'sat': 1.2, 'vig': 0.14, 'lift': 0.0},
+    'grade': {'split': 0.16, 'contrast': 0.55, 'sat': 1.2, 'vig': 0.14, 'lift': 0.0},
     'dome': {'name': 'day', 'sunU': 0.59, 'sunYaw': 50, 'gain': 1.6, 'haze': '#dfe9ee', 'far': ['#b4c6d2', '#9ab0bf', '#8399ab']},
     'outside': [[54.4, 80]], 'air': [{'s0': 54.9, 's1': 74, 'x': 2.8, 'top': 1.6, 'bottom': 1.3}],
     'cams': [{'name': n, 'pos': T3(p), 'look': T3(k)} for n, p, k in cams],
@@ -649,7 +649,7 @@ if LAYOUT:
     sys.exit(0)
 books = bm.build('vl_books')
 lib.assign(books, lib.albedo_material('books', 0.65))
-size, spp, k = (2048, 64, 0.5) if DRAFT else (3072, 96, 0.75)
+size, spp, k = (2048, 64, 0.5) if DRAFT else (3072, 144, 0.75)
 path, scale, bake_s = lib.lightmap_bake(st.static, 'office', rail, size=size, samples=spp, near=4.0, dens_near=100 * k, dens_far=45 * k)
 lib.vertex_bake([books], scale, samples=spp)
 info.update({'lightmap': 'office_lm.png', 'lightmapScale': round(scale, 4), 'bakeSeconds': round(bake_s, 1), 'probes': kit.bake_probes(pts, samples=spp * 2), 'probeStep': rlen / (len(pts) - 1)})

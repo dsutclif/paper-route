@@ -41,14 +41,23 @@ bamboo = flat('bamboo', (0.36, 0.21, 0.09), rough=0.7)
 pot = flat('pot', (0.46, 0.17, 0.09), rough=0.85)
 soil = flat('soil', (0.05, 0.032, 0.02), rough=0.95)
 LEAF = [flat('leaf0', (0.07, 0.22, 0.06), rough=0.6), flat('leaf1', (0.13, 0.30, 0.07), rough=0.6), flat('leaf2', (0.04, 0.16, 0.09), rough=0.6)]
-GLOW = {'amber': flat('lamber', (1, 0.8, 0.5), emit=(1.0, 0.60, 0.24), emit_strength=4.5), 'rose': flat('lrose', (1, 0.5, 0.4), emit=(1.0, 0.30, 0.17), emit_strength=4.0),
-        'pale': flat('lpale', (1, 0.9, 0.7), emit=(1.0, 0.78, 0.48), emit_strength=4.5)}
+GLOW = {'amber': flat('lamber', (1, 0.8, 0.5), emit=(1.0, 0.50, 0.14), emit_strength=2.3), 'rose': flat('lrose', (1, 0.5, 0.4), emit=(1.0, 0.20, 0.10), emit_strength=2.4),
+        'pale': flat('lpale', (1, 0.9, 0.7), emit=(1.0, 0.72, 0.38), emit_strength=2.0)}
 bulb = flat('bulb', (1, 0.85, 0.6), emit=(1.0, 0.74, 0.42), emit_strength=6)
 bm = kit.BookMesh()
 
 
 # ------------------------------------------------ helpers
-def lantern(nm, x, y, ztop, L, r, tint, amp=0.0, period=3.2, phase=0.0, power=26):
+def grounded(obs):
+    """Move each part's own offset into its mesh, so the joined object hangs from its pivot (join keeps the first part's origin)."""
+    bpy.context.view_layer.update()
+    for o in obs:
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+    return obs
+
+
+def lantern(nm, x, y, ztop, L, r, tint, amp=0.0, period=3.2, phase=0.0, power=75):
     """A paper globe on a cord of length L; it swings across the flight when amp > 0."""
     parts = kit.paper_lantern(r, (0, 0, -L), GLOW[tint], bamboo, ribs=7, segs=22)
     cap = lib.boxes('cap', [((0.011, 0.011, L - r), (0, 0, -(L - r) / 2)), ((0.13, 0.13, 0.035), (0, 0, -L + r * 0.93)), ((0.025, 0.025, 0.17), (0, 0, -L - r * 1.18))], bevel=0)
@@ -56,7 +65,7 @@ def lantern(nm, x, y, ztop, L, r, tint, amp=0.0, period=3.2, phase=0.0, power=26
     for p, m in zip(parts, [GLOW[tint]] + [bamboo] * 99):
         lib.assign(p, m)
     an = {'type': 'swing', 'pivot': T3((x, y, ztop)), 'axis': [0, 0, 1], 'amp': amp, 'period': period, 'phase': phase}
-    o = kit.join(parts + [cap], f'anim_{nm}' if amp else nm)
+    o = kit.join(grounded(parts + [cap]), f'anim_{nm}' if amp else nm)
     o.location = (x, y, ztop)
     st.plain.append(o)
     for k, s in enumerate(((1.62, 1.62, 1.0), (1.2, 1.2, 1.7))):
@@ -120,7 +129,6 @@ c.building(-13, -2.7, -5, A1, 1.0, 'brick', faces='+x', zbot=-5, zwin=-4.4, fine
 c.building(2.7, 13, -5, A1, 0.4, 'brick2', faces='-x', zbot=-5, zwin=-4.4, fine=True, pitch=(2.8, 2.9))
 c.quad('asphalt', [(-2.7, -5, -5), (2.7, -5, -5), (2.7, A1, -5), (-2.7, A1, -5)], 2)
 c.quad('brick', [(2.7, -5, -5), (-2.7, -5, -5), (-2.7, -5, 1), (2.7, -5, 1)], 2)
-c.puddle(0.5, 6.4, -5, 0.8, 1.5, 3)
 c.flush(0.9, 0.0)
 for s, top in ((-1, 1.0), (1, 0.4)):
     col(f'mews{s}', (0.3, A1 + 5, 8), (s * 2.85, A1 / 2 - 2.5, top + 0.45 - 4))
@@ -145,8 +153,6 @@ for x, y, z in ((-2.3, 1.0, -0.2), (2.3, 9.0, 0.1), (-2.3, 14.2, 0.5)):    # bra
 # ------------------------------------------------ 2. the lantern roof
 R0, R1 = A1, 54.0
 c.building(-12, 12, R0, R1, 0.0, 'brick', faces='-y+x-x', zbot=-14, zwin=-4.4, fine=False, pitch=(2.4, 3.0))
-c.puddle(1.7, 24.0, 0.0, 0.7, 1.0, 5)
-c.puddle(-2.9, 31.5, 0.0, 0.9, 1.3, 8)
 c.flush(0.9, 0.0)
 col('roof', (24, R1 - R0, 0.3), (0, (R0 + R1) / 2, -0.15))
 col('parapet_a', (24, 0.32, 0.56), (0, R0 + 0.1, 0.26))
@@ -158,8 +164,8 @@ Z = cord(-3.3, 3.3, 20.8, 3.85, 0.3)
 lantern('la', -0.95, 20.8, Z(0.356), 2.05, 0.34, 'amber', 0.17, 3.6, 0.0)
 lantern('lb', 0.28, 20.8, Z(0.54), 0.85, 0.28, 'rose', 0.0)
 lantern('lc', 1.45, 20.8, Z(0.72), 1.95, 0.36, 'pale', 0.17, 3.6, 0.5)
-lantern('ld', -2.3, 20.8, Z(0.15), 1.1, 0.3, 'pale', 0.0, power=14)
-lantern('le', 2.5, 20.8, Z(0.88), 1.2, 0.26, 'amber', 0.0, power=14)
+lantern('ld', -2.3, 20.8, Z(0.15), 1.1, 0.3, 'pale', 0.0, power=40)
+lantern('le', 2.5, 20.8, Z(0.88), 1.2, 0.26, 'amber', 0.0, power=40)
 for k, (y, z) in enumerate(((17.6, 3.5), (23.6, 3.7), (28.4, 3.6), (34.4, 3.5))):
     cord(-6, 6, y, z, 0.35, 14)
 # gate 2: chimneys with a narrow slot, a low lantern between the warm pots; the cat keeps the left one
@@ -171,8 +177,8 @@ c.cat(-1.25, 25.75, 2.17, 0.5)
 Z = cord(-3.3, 3.3, 30.6, 3.85, 0.3)
 lantern('lf', 0.75, 30.6, Z(0.61), 2.15, 0.38, 'rose', 0.19, 3.9, 0.2)
 lantern('lg', -0.75, 30.6, Z(0.39), 0.95, 0.34, 'amber', 0.0)
-lantern('lh', -2.2, 30.6, Z(0.167), 2.0, 0.3, 'pale', 0.0, power=16)
-lantern('li', 2.4, 30.6, Z(0.86), 0.9, 0.3, 'amber', 0.0, power=16)
+lantern('lh', -2.2, 30.6, Z(0.167), 2.0, 0.3, 'pale', 0.0, power=45)
+lantern('li', 2.4, 30.6, Z(0.86), 0.9, 0.3, 'amber', 0.0, power=45)
 c.tank(-6.6, 24.5, 0, 1.9, 1.3, 2.1)
 for x, y, h in ((5.2, 22.5, 0.8), (-4.6, 19.0, 0.7), (4.7, 32.2, 0.9)):
     c.vent(x, y, 0, h)
@@ -246,7 +252,7 @@ def basket(nm, x, y, L, r, amp, period, phase, g):
     lib.assign(lf, LEAF[g])
     cd = lib.boxes('hc', [((0.014, 0.014, L), (0, 0, -L / 2))], bevel=0)
     lib.assign(cd, brass)
-    b = kit.join(o + [lf, cd], f'anim_{nm}')
+    b = kit.join(grounded(o + [lf, cd]), f'anim_{nm}')
     b.location = (x, y, z)
     b['lm_weight'] = 1.2
     st.static.append(b)
@@ -259,7 +265,7 @@ basket('bb', -0.45, 46.4, 1.75, 0.3, 0.30, 4.1, 0.3, 0)
 for y in (38.6, 43.8, 48.6):
     dress(kit.lathe('gl', [(0, -0.07), (0.06, -0.04), (0.07, 0.03), (0.03, 0.1), (0, 0.1)], (0, y, 3.1), 12), bulb)
     dress(kit.lathe('gs', [(0.03, 0.14), (0.2, 0.03), (0.195, 0.02), (0.03, 0.12)], (0, y, 3.12), 16), mint)
-    lib.point((0, y, 2.95), power=150, color=(1.0, 0.74, 0.44), radius=0.12)
+    lib.point((0, y, 2.95), power=430, color=(1.0, 0.70, 0.38), radius=0.12)
 add(kit.join([kit.lathe('can', [(0, 0), (0.14, 0), (0.13, 0.26), (0.1, 0.28), (0, 0.28)], (-1.0, 36.1, 0), 16), lib.boxes('spout', [((0.04, 0.34, 0.04), (-1.0, 35.85, 0.2), 0, None, -0.6), ((0.03, 0.03, 0.3), (-1.0, 36.26, 0.22))], bevel=0)], 'wcan'), coral, 0.8)
 
 # ------------------------------------------------ 4. the last street: sleeping wires, old shoes
@@ -321,7 +327,9 @@ for k in range(8):
 add(q.build('geranium'), LEAF[1], 0.6)
 add(lib.boxes('blooms', [((0.055, 0.055, 0.045), (rng.uniform(-0.72, 0.72), E0 - 0.4 + rng.uniform(-0.1, 0.1), rng.uniform(0.82, 0.94)), rng.random()) for _ in range(30)], bevel=0), coral, 0.8)
 for i, s in enumerate((-1, 1)):                       # the curtains breathe out of the open window
-    cu = kit.sheet_mesh('cur', [(-1.8 * k / 8, -0.25 if s < 0 else -0.25 - 0.05 * (k / 8), 0.25 + 0.05 * (k / 8) if s < 0 else 0.25) for k in range(9)], cols=12, fold=0.06, waves=2.5, seed=4 + i)
+    cu = kit.sheet_mesh('cur', [(-1.8 * k / 8, -0.25 if s < 0 else -0.25 - 0.05 * (k / 8), 0.25 + 0.05 * (k / 8) if s < 0 else 0.25) for k in range(9)], cols=26, fold=0.05, waves=2.5, seed=4 + i)
+    for p in cu.data.polygons:
+        p.use_smooth = True
     cu.name = f'anim_curtain{i}'
     cu.location = (s * (WW / 2 - 0.2), E0 + 0.36, WZ1 - 0.03)
     cu['lm_weight'] = 1.2
@@ -369,7 +377,7 @@ for i, (y, z, w, h) in enumerate(((66.4, 1.75, 0.5, 0.62), (67.3, 1.95, 0.5, 0.6
 add(lib.boxes('beam', [((2 * KW, 0.16, 0.2), (0, y, KH - 0.1)) for y in (64.4, 67.2, 70.0)], tile=1.2, bevel=0.012), oak, 1.0)
 M0 = []
 for i, (x, y, L, a) in enumerate(((-1.15, 64.4, 0.62, 0.4), (-0.75, 64.45, 0.36, 2.0), (0.95, 64.4, 0.5, 1.1), (1.35, 64.35, 0.75, -0.6), (-1.4, 67.2, 0.55, 2.6), (-0.95, 67.2, 0.85, 0.3), (1.05, 67.2, 0.45, -0.4), (1.5, 67.2, 0.8, 1.9), (0.45, 64.4, 0.28, -1.0), (0.55, 67.2, 0.3, 0.8))):
-    M0.append(paper_dart(Matrix.Translation((x, y, KH - 0.2 - L)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(0.27, 4)))
+    M0.append(paper_dart(Matrix.Translation((x, y, KH - 0.2 - L)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(0.36, 4)))
     dress(lib.box('thread', (0.006, 0.006, L - 0.03), (x, y, KH - 0.2 - L / 2), bevel=0), cream)
 add(kit.join(M0, 'mobile'), darts, 1.6)
 # the table: a cloth, the teapot, two cups, her glasses, room for one letter
@@ -425,6 +433,8 @@ c.flush(0.12)
 for x, y, z in ((-20, 24, 2.0), (21, 42, 1.5)):
     c.tank(x, y, z, 1.9, 1.3, 2.1)
 
+dress(kit.disc('moon', 3.0, 0.05, (-33, 118, 34), '-y', 48), flat('moon', (1, 0.95, 0.85), emit=(1.0, 0.92, 0.76), emit_strength=2.2))
+
 # ------------------------------------------------ light
 so = lib.sun(strength=2.6, color=(0.50, 0.66, 1.0), angle_deg=1.2)
 so.rotation_mode = 'QUATERNION'
@@ -448,7 +458,7 @@ info = {
     'fog': {'color': '#26335c', 'density': 0.008}, 'palette': {'key': '#ffc27a', 'complement': '#3c56a8'},
     'grade': {'split': 0.2, 'contrast': 0.35, 'sat': 1.2, 'vig': 0.2, 'lift': 0.02},
     'dome': {'name': 'night', 'sunU': 0.5, 'sunYaw': -24, 'gain': 1.3, 'haze': '#3a4a7c', 'far': ['#2c3a66', '#222e55', '#1a2444'], 'lit': '#ffcf7a'},
-    'outside': [[0, 36.5], [50.5, E0]], 'air': [{'s0': 15, 's1': 36.6, 'x': 2.9, 'top': 1.5}, {'s0': 50.6, 's1': 61.4, 'x': 2.4, 'top': 1.5, 'bottom': 1.1}, {'s0': 67.6, 's1': 74, 'x': 0.55, 'top': 0.6, 'bottom': 0.1}],
+    'outside': [[0, 36.5], [50.5, E0]], 'air': [{'s0': 15, 's1': 36.6, 'x': 2.9, 'top': 1.5}, {'s0': 50.6, 's1': 61.4, 'x': 2.4, 'top': 1.5, 'bottom': 0.85}, {'s0': 67.6, 's1': 74, 'x': 0.55, 'top': 0.6, 'bottom': 0.1}],
     'cams': [{'name': n, 'pos': T3(p), 'look': T3(k)} for n, p, k in cams],
 }
 if LAYOUT:
