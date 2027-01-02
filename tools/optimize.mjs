@@ -44,6 +44,12 @@ if (id !== 'library') for (const m of doc.getRoot().listMaterials()) {
   const t = m.getBaseColorTexture();
   t.setImage(new Uint8Array(await sharp(t.getImage()).resize(512, 512, { fit: 'inside' }).png().toBuffer())).setMimeType('image/png');
 }
+// UASTC normal maps are most of the download: only the surfaces flown closest to keep 1024
+const SHARP_NORMALS = /red_brick|clay_roof|tarred_gravel/;
+if (id !== 'library') for (const m of doc.getRoot().listMaterials()) {
+  const t = m.getNormalTexture();
+  if (t && !SHARP_NORMALS.test(m.getName())) t.setImage(new Uint8Array(await sharp(t.getImage()).resize(512, 512, { fit: 'inside' }).png().toBuffer())).setMimeType('image/png');
+}
 await doc.transform(
   dedup(), mergeStatic(id === 'library' ? 24 : 40), prune({ keepAttributes: true }), weld(),
   quantize({ quantizePosition: 16, quantizeTexcoord: 16, quantizeNormal: 10, quantizeColor: 16 }),

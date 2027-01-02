@@ -21,9 +21,11 @@ export function solve(c: Course, radius = T.RADIUS + 0.07, s0 = c.start, t0 = 0,
         if (tap && nd.since < MIN_GAP) continue;
         const st = { ...nd.st };
         cmd.tap = tap;
-        for (let i = 0; i < SUB && st.alive && !st.done; i++) { step(st, cmd, c, radius); cmd.tap = 0; }
+        let graze = false; // a nudge off the padded hitbox would not happen to the real one, so such a route proves nothing
+        for (let i = 0; i < SUB && st.alive && !st.done; i++) { step(st, cmd, c, radius); cmd.tap = 0; graze ||= st.scraping; }
+        if (graze) { if (st.s >= reach - 0.2) blocked = 'graze'; continue; }
         if (!st.alive) { if (st.s >= reach - 0.2) blocked = st.hitName; continue; }
-        const cost = nd.cost + (tap ? (tap === 3 ? 1 : 1.3) : 0) + st.x * st.x * 0.02 + st.y * st.y * 0.04 + (st.scraping ? 1.5 : 0);
+        const cost = nd.cost + (tap ? (tap === 3 ? 1 : 1.3) : 0) + st.x * st.x * 0.02 + st.y * st.y * 0.04;
         const n2: Node = { st, parent: nd, tap, since: tap ? 1 : nd.since + 1, cost };
         if (st.done) {
           const taps: Solution['taps'] = [];
