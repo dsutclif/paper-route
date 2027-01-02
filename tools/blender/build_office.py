@@ -27,10 +27,10 @@ flat = lib.flat_material
 A0, A1, B1, C1 = -1.8, 14.0, 43.0, 54.0            # post room | drawing office | Dad's room | window
 AW, AH, BW, BH, CW, CH = 2.6, 3.1, 5.5, 4.5, 2.7, 3.3
 SUN = (-0.80, 0.22, -0.50)
-plaster = lib.ph_material('plastered_wall_03', tint=(1.02, 0.96, 0.84))
-mintw = lib.ph_material('plastered_wall_03', tint=(0.52, 0.80, 0.70))
-terr = lib.ph_material('terrazzo_tiles', tint=(1.0, 0.96, 0.90))
-carpet = lib.ph_material('dirty_carpet', tint=(0.62, 0.85, 0.80))
+plaster = lib.ph_material('plaster_white', tint=(1.0, 0.97, 0.90))
+mintw = lib.ph_material('plaster_white', tint=(0.40, 0.72, 0.60))
+terr = lib.ph_material('terrazzo_light', tint=(1.0, 0.95, 0.86))
+floorc = lib.ph_material('oak_wood_planks', tint=(0.95, 0.80, 0.62))
 oak = lib.ph_material('oak_wood_planks', tint=(0.86, 0.66, 0.46))
 walnut = lib.ph_material('oak_wood_planks', tint=(0.42, 0.25, 0.16))
 mint = flat('mint', (0.25, 0.44, 0.37), rough=0.45)
@@ -264,18 +264,19 @@ def pendant(x, y, z, top, mat=mustard, r=0.3, power=60):
 LA, YA = A1 - A0, (A0 + A1) / 2
 LB, YB = B1 - A1, (A1 + B1) / 2
 LC, YC = C1 - B1, (B1 + C1) / 2
+LG, YG = C1 - B1 - 0.2, (B1 + 0.2 + C1) / 2             # drawn shell: starts inside the fan wall
 add(lib.box('floor_a', (2 * AW, LA, 0.1), (0, YA, -0.05), tile=1.6, bevel=0), terr, 1.3)
 add(lib.box('ceil_a', (2 * AW, LA, 0.1), (0, YA, AH + 0.05), tile=2, bevel=0), plaster, 0.6)
 add(lib.box('floor_b', (2 * BW, LB, 0.1), (0, YB, -0.05), tile=1.6, bevel=0), terr, 1.3)
 add(lib.box('ceil_b', (2 * BW, LB, 0.1), (0, YB, BH + 0.05), tile=2, bevel=0), plaster, 0.6)
-add(lib.box('floor_c', (2 * CW, LC, 0.1), (0, YC, -0.05), tile=1.4, bevel=0), carpet, 1.2)
-add(lib.box('ceil_c', (2 * CW, LC, 0.1), (0, YC, CH + 0.05), tile=2, bevel=0), plaster, 0.7)
+add(lib.box('floor_c', (2 * CW, LG, 0.1), (0, YG, -0.05), tile=1.4, bevel=0), floorc, 1.2)
+add(lib.box('ceil_c', (2 * CW, LG, 0.1), (0, YG, CH + 0.05), tile=2, bevel=0), plaster, 0.7)
 add(lib.box('back_a', (2 * AW, 0.1, AH), (0, A0 - 0.05, AH / 2), bevel=0), mintw, 0.2)
 for s in (-1, 1):
     add(lib.box('wall_a', (0.1, LA, AH), (s * (AW + 0.05), YA, AH / 2), tile=2, bevel=0), mintw, 1.0)
-    add(lib.box('wall_c', (0.1, LC, CH), (s * (CW + 0.05), YC, CH / 2), tile=2, bevel=0), plaster, 1.1)
-    add(lib.box('panel_c', (0.03, LC, 1.5), (s * (CW - 0.015), YC, 0.75), tile=1.3, bevel=0), walnut, 1.2)
-    add(lib.boxes('panelrail_c', [((0.07, LC, 0.07), (s * (CW - 0.035), YC, 1.52)), ((0.05, LC, 0.16), (s * (CW - 0.045), YC, 0.08))] + [((0.03, 0.07, 1.3), (s * (CW - 0.04), B1 + 0.6 + 1.1 * k, 0.8)) for k in range(10)], tile=1, bevel=0.006), walnut, 1.2)
+    add(lib.box('wall_c', (0.1, LG, CH), (s * (CW + 0.05), YG, CH / 2), tile=2, bevel=0), plaster, 1.1)
+    add(lib.box('panel_c', (0.03, LG, 1.5), (s * (CW - 0.015), YG, 0.75), tile=1.3, bevel=0), walnut, 1.2)
+    add(lib.boxes('panelrail_c', [((0.07, LG, 0.07), (s * (CW - 0.035), YG, 1.52)), ((0.05, LG, 0.16), (s * (CW - 0.045), YG, 0.08))] + [((0.03, 0.07, 1.3), (s * (CW - 0.04), B1 + 0.6 + 1.1 * k, 0.8)) for k in range(10)], tile=1, bevel=0.006), walnut, 1.2)
 add(lib.box('wall_bl', (0.1, LB, BH), (-BW - 0.05, YB, BH / 2), tile=2, bevel=0), plaster, 0.9)
 # the window wall: five steel-framed bays
 BAYS, WB, Z0, Z1 = [17.4 + 5.5 * k for k in range(5)], 4.4, 0.95, 3.95
@@ -317,12 +318,12 @@ LET = [(0.74, 0.69, 0.58), (0.66, 0.58, 0.44), (0.46, 0.30, 0.16), (0.36, 0.50, 
 for a in range(nc):
     for b in range(nr):
         y = GY0 + a * cw + 0.03
-        for _ in range(rng.choice((0, 1, 1, 2, 3))):
-            t = rng.uniform(0.008, 0.045)
+        for _ in range(rng.choice((0, 2, 4, 6, 9, 9))):
+            t = rng.uniform(0.012, 0.05)
             if y + t > GY0 + (a + 1) * cw - 0.02:
                 break
-            bm.shelved(gx + 0.28 - rng.uniform(0, 0.08), 1, y, GZ0 + b * chh + 0.011, t, rng.uniform(0.11, 0.19), 0.2, rng.choice(LET), kit.PLAIN)
-            y += t + 0.012
+            bm.shelved(gx + 0.36 - rng.uniform(0, 0.09), 1, y, GZ0 + b * chh + 0.011, t, rng.uniform(0.12, 0.2), 0.2, rng.choice(LET), kit.PLAIN)
+            y += t + 0.004
 
 
 def parcel(x, y, z, w, d_, h, rz, r):
@@ -550,21 +551,26 @@ for s in (-1, 1):
     add(lf, walnut, 1.1)
     col(f'casement{s}', (0.16, lw, lh), (s * (WW / 2 + 0.07), C1 + 0.34 + lw / 2, WZ0 + lh / 2))
 pendant(-1.4, DY, 2.4, CH, coral, 0.3, 150)
-st.area((0, C1 + 0.45, 1.95), (0, -1, -0.15), WW, WZ1 - WZ0, 520, (0.86, 0.93, 1.0))
+st.area((0, C1 + 0.45, 1.95), (0, -1, -0.15), WW, WZ1 - WZ0, 760, (0.90, 0.95, 1.0))
 st.area((0.3, YC, 0.1), (0, 0, 1), 3, 8, 90, (1.0, 0.86, 0.72))
 for y in BAYS:
-    st.area((BW + 0.3, y, 2.45), (-1, 0, -0.1), Z1 - Z0, WB, 420, (0.82, 0.92, 1.0))
+    st.area((BW + 0.3, y, 2.45), (-1, 0, -0.1), Z1 - Z0, WB, 620, (0.86, 0.94, 1.0))
 
 # ------------------------------------------------ 7. outside: a piano on its way up
 PX, PZ, PYY = 0.75, 1.9, 61.8        # off to the right: open air on the left, a stamp in the tight side
-pn = []
+pn, TILT = [], 0.5
+pdark = flat('pianodark', (0.075, 0.022, 0.014), rough=0.3)
+ivory = flat('ivory', (0.82, 0.79, 0.70), rough=0.4)
 for nm, mat, bev, items in (
-        ('pbody', walnut, 0.012, [((1.5, 0.34, 1.25), (0, 0.13, 0)), ((1.56, 0.42, 0.05), (0, 0.12, 0.64)), ((1.5, 0.36, 0.16), (0, -0.2, -0.08)), ((1.5, 0.62, 0.07), (0, 0, -0.62)), ((0.09, 0.3, 0.5), (-0.69, -0.22, -0.38)), ((0.09, 0.3, 0.5), (0.69, -0.22, -0.38)), ((1.2, 0.02, 0.36), (0, -0.045, 0.36))]),
-        ('pkeys', cream, 0, [((1.3, 0.16, 0.02), (0, -0.28, 0.01)), ((0.3, 0.006, 0.26), (0, -0.06, 0.36))]),
-        ('pblack', iron, 0, [((0.018, 0.09, 0.02), (-0.62 + 0.0375 * k, -0.25, 0.028)) for k in range(34) if k % 7 not in (2, 6)]),
+        ('pbody', pdark, 0.012, [((1.5, 0.34, 1.25), (0, 0.13, 0)), ((1.56, 0.42, 0.05), (0, 0.12, 0.64)), ((1.5, 0.36, 0.16), (0, -0.2, -0.08)), ((1.5, 0.62, 0.07), (0, 0, -0.62)), ((0.09, 0.3, 0.5), (-0.69, -0.22, -0.38)), ((0.09, 0.3, 0.5), (0.69, -0.22, -0.38)), ((1.2, 0.02, 0.36), (0, -0.045, 0.36))]),
+        ('pkeys', ivory, 0, [((0.034, 0.22, 0.02), (-0.63 + 0.0371 * k, -0.27, 0.012)) for k in range(35)] + [((0.34, 0.008, 0.28), (0, -0.062, 0.36))]),
+        ('pgilt', brass, 0, [((1.3, 0.012, 0.02), (0, -0.05, 0.1))] + [((0.05, 0.14, 0.02), (x, -0.16, -0.54)) for x in (-0.09, 0, 0.09)] + [((0.03, 0.16, 0.03), (x, -0.16, 0.44)) for x in (-0.52, 0.52)]),
+        ('pblack', iron, 0, [((0.02, 0.13, 0.024), (-0.612 + 0.0371 * k, -0.225, 0.03)) for k in range(34) if k % 7 not in (2, 6)]),
         ('pstrap', coral, 0, [((0.07, 0.76, 0.012), (x, 0, z)) for x in (-0.5, 0.5) for z in (-0.67, 0.68)] + [((0.07, 0.012, 1.36), (x, q, 0)) for x in (-0.5, 0.5) for q in (-0.39, 0.34)]),
-        ('prope', iron, 0, [((0.03, 0.03, 9.0), (x, 0, 5.15)) for x in (-0.5, 0.5)])):
+        ('prope', iron, 0, [((0.03, 0.03, 9.0), (x, -0.32, 5.1)) for x in (-0.5, 0.5)])):
     o = lib.boxes(nm, items, bevel=bev)
+    if nm != 'prope':
+        o.data.transform(Matrix.Rotation(TILT, 4, 'X'))
     lib.assign(o, mat)
     pn.append(o)
 o = kit.join(pn, 'anim_piano')
@@ -572,9 +578,9 @@ o.location = (PX, PYY, PZ)
 o['lm_weight'] = 2.0
 st.static.append(o)
 AN = {'type': 'slide', 'axis': [0, 1, 0], 'amp': 0.7, 'period': 5.4, 'phase': 0.25}
-col('piano', (1.5, 0.66, 1.36), (PX, PYY, PZ), AN, 'anim_piano')
+col('piano', (1.5, 0.66, 1.36), (PX, PYY, PZ), AN, 'anim_piano', rot=(TILT, 0, 0))
 for x in (-0.5, 0.5):
-    col(f'pianorope{x}', (0.05, 0.05, 6), (PX + x, PYY, PZ + 3.68), AN, 'anim_piano')
+    col(f'pianorope{x}', (0.05, 0.05, 6), (PX + x, PYY - 0.32, PZ + 3.68), AN, 'anim_piano')
 dress(lib.boxes('jib', [((16, 0.16, 0.16), (-4, PYY, z)) for z in (9.2, 10.1)] + [((0.1, 0.1, 1.0), (-11.5 + k, PYY, 9.65)) for k in range(16)], bevel=0), mustard)
 
 c.quad('asphalt', [(-70, 10, -28), (70, 10, -28), (70, 150, -28), (-70, 150, -28)], 4)
@@ -633,7 +639,7 @@ info = {
     'stamps': [{'id': 'a', 'pos': T3((0.94, MY, 1.75))}, {'id': 'b', 'pos': T3((0.75, FY, 2.3))}, {'id': 'c', 'pos': T3((1.95, PYY, 1.9))}],
     'shafts': [{'c': T3((BW - 0.1, y, 2.6)), 'dir': T3(SUN), 'span': T3((0, 1.5, 0)), 'stack': T3((0, 0, 0.55)), 'len': 6.5, 'n': 3, 'k': 0.5} for y in BAYS],
     'fog': {'color': '#d5e2e6', 'density': 0.006}, 'palette': {'key': '#fff0cf', 'complement': '#3f8f88'},
-    'grade': {'split': 0.16, 'contrast': 0.5, 'sat': 1.2, 'vig': 0.2, 'lift': 0.0},
+    'grade': {'split': 0.16, 'contrast': 0.4, 'sat': 1.2, 'vig': 0.14, 'lift': 0.0},
     'dome': {'name': 'day', 'sunU': 0.59, 'sunYaw': 50, 'gain': 1.6, 'haze': '#dfe9ee', 'far': ['#b4c6d2', '#9ab0bf', '#8399ab']},
     'outside': [[54.4, 80]], 'air': [{'s0': 54.9, 's1': 74, 'x': 2.8, 'top': 1.6, 'bottom': 1.3}],
     'cams': [{'name': n, 'pos': T3(p), 'look': T3(k)} for n, p, k in cams],
